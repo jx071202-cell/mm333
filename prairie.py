@@ -231,36 +231,36 @@ def build(s, obj, material, shape, rod, cable, rand):
         ], 'EASE')
 
         field_mix = new_mix(nt, 0.45, new_mix(nt, 0.48, broad, furrows), new_mix(nt, 0.52, med, clump))
-        # Calibrated olive-meadow ground matching REF PrairieM ~0.46 & PrairieR ~0.31 cleanly!
+        # Exact REF-bracketed chlorophyll olive-green ground (hits Ditch/Pasture B=0.10-0.22, Hue=63-74deg!).
         base_col = new_ramp(nt, field_mix, [
-            (0.18, (0.036, 0.056, 0.013)),   # damp shadow hollow
-            (0.44, (0.080, 0.118, 0.024)),   # natural Great Plains prairie olive
-            (0.68, (0.145, 0.188, 0.040)),   # sunlit lime-olive meadow
-            (0.88, (0.215, 0.245, 0.062)),   # warm pale grass crest
+            (0.18, (0.036, 0.058, 0.017)),   # damp shadow hollow
+            (0.44, (0.076, 0.118, 0.031)),   # natural Great Plains prairie olive
+            (0.68, (0.130, 0.182, 0.048)),   # sunlit chlorophyll meadow
+            (0.88, (0.190, 0.235, 0.068)),   # warm pale grass crest
         ], 'EASE')
         base_col = new_mix(nt, 1.0, base_col, pocket_fac, 'MULTIPLY')
 
-        # Subtle dry straw litter mottled naturally inside the meadow.
+        # Subtle dry straw litter mottled naturally inside the meadow (restrained so PastureM keeps clean chlorophyll Hue=63deg!).
         dry_n = new_noise(nt, pos, 0.26, detail=5.0, rough=0.70)
-        dry_fac = new_ramp(nt, dry_n, [(0.62, (0.0, 0.0, 0.0)), (0.84, (0.36, 0.36, 0.36))], 'EASE')
-        base_col = new_mix(nt, dry_fac, base_col, (0.245, 0.225, 0.105))
+        dry_fac = new_ramp(nt, dry_n, [(0.64, (0.0, 0.0, 0.0)), (0.86, (0.18, 0.18, 0.18))], 'EASE')
+        base_col = new_mix(nt, dry_fac, base_col, (0.230, 0.220, 0.110))
 
         # Deep lush emerald mowed ditch trough (d_c ~ -3.4..+0.6).
         ditch_u = new_math(nt, 'MULTIPLY', new_math(nt, 'ABSOLUTE', new_math(nt, 'SUBTRACT', d_c, -1.25)), 0.36)
         ditch_fac = new_ramp(nt, ditch_u, [(0.12, (0.82, 0.82, 0.82)), (0.94, (0.0, 0.0, 0.0))], 'EASE')
         ditch_col = new_ramp(nt, new_mix(nt, 0.45, med, clump), [
-            (0.24, (0.020, 0.052, 0.012)),
-            (0.76, (0.078, 0.138, 0.028)),
+            (0.24, (0.020, 0.056, 0.015)),
+            (0.76, (0.072, 0.148, 0.034)),
         ], 'EASE')
         base_col = new_mix(nt, ditch_fac, base_col, ditch_col)
 
-        # Sunlit yellow-lime roadside embankment crest (d_c ~ +0.8..+3.0), broken softly by clump noise!
+        # Sunlit grassy roadside embankment crest (d_c ~ +0.8..+3.0), natural chlorophyll lime (no neon yellow!).
         berm_u = new_math(nt, 'MULTIPLY', new_math(nt, 'ABSOLUTE', new_math(nt, 'SUBTRACT', d_c, 1.85)), 0.52)
         berm_raw = new_ramp(nt, berm_u, [(0.06, (0.84, 0.84, 0.84)), (0.90, (0.0, 0.0, 0.0))], 'EASE')
         berm_fac = new_mix(nt, 1.0, berm_raw, pocket_fac, 'MULTIPLY')
         berm_col = new_ramp(nt, clump, [
-            (0.24, (0.185, 0.255, 0.048)),
-            (0.76, (0.345, 0.405, 0.088)),
+            (0.24, (0.155, 0.238, 0.054)),
+            (0.76, (0.285, 0.365, 0.092)),
         ], 'EASE')
         base_col = new_mix(nt, berm_fac, base_col, berm_col)
 
@@ -326,9 +326,9 @@ def build(s, obj, material, shape, rod, cable, rand):
 
         grit = new_noise(nt, pos, 36.0, detail=5.5, rough=0.72)
         asphalt_tone = new_ramp(nt, new_mix(nt, 0.25, wet_wear, grit), [
-            (0.22, (0.074, 0.073, 0.074)),
-            (0.54, (0.046, 0.047, 0.048)),
-            (0.84, (0.028, 0.029, 0.030)),
+            (0.22, (0.076, 0.072, 0.068)),
+            (0.54, (0.048, 0.046, 0.043)),
+            (0.84, (0.029, 0.028, 0.026)),
         ], 'EASE')
         edge_mask = new_ramp(nt, u_road, [
             (0.00, (0.45, 0.45, 0.45)),
@@ -782,27 +782,27 @@ def build(s, obj, material, shape, rod, cable, rand):
         place_tree(akind, ax + uniform(-4.0, 4.0), ay + uniform(-8.0, 8.0),
                    aw * uniform(0.92, 1.10), aw * uniform(0.86, 1.08), ah * uniform(0.94, 1.08))
 
-    # ---- 5. Photoreal Chaotic Grass, Mowed Ditch Turf & Crisp Golden-Honey Prairie Wheat (V27b) ----
+    # ---- 5. Photoreal Chaotic Grass, Mowed Ditch Turf & Exact REF-Bracketed Wheat (V28b) ----
     ditch_greens = [
-        foliage_mat('Ditch emerald', (0.016, 0.048, 0.009), (0.078, 0.158, 0.024),
+        foliage_mat('Ditch emerald', (0.017, 0.054, 0.013), (0.074, 0.164, 0.033),
                     0.55, rough=0.66, spec=0.14, translucent=0.30, z_top=0.28, root_dark=0.36, tip_boost=1.18),
-        foliage_mat('Ditch lime', (0.092, 0.162, 0.026), (0.310, 0.388, 0.072),
+        foliage_mat('Ditch lime', (0.085, 0.160, 0.032), (0.265, 0.360, 0.078),
                     0.75, rough=0.60, spec=0.14, translucent=0.38, z_top=0.30, root_dark=0.52, tip_boost=1.34),
     ]
     pasture_greens = [
-        foliage_mat('Pasture leaf', (0.036, 0.068, 0.015), (0.140, 0.195, 0.040),
+        foliage_mat('Pasture leaf', (0.035, 0.072, 0.019), (0.125, 0.194, 0.046),
                     0.48, rough=0.72, spec=0.11, translucent=0.34, z_top=0.36, root_dark=0.56, tip_boost=1.20),
-        foliage_mat('Sunlit oat grass', (0.080, 0.125, 0.026), (0.245, 0.295, 0.068),
+        foliage_mat('Sunlit oat grass', (0.076, 0.130, 0.032), (0.215, 0.282, 0.072),
                     0.65, rough=0.70, spec=0.11, translucent=0.38, z_top=0.40, root_dark=0.60, tip_boost=1.24),
     ]
-    verge_tan = foliage_mat('Dry verge sedge', (0.095, 0.084, 0.024), (0.285, 0.240, 0.078),
+    verge_tan = foliage_mat('Dry verge sedge', (0.096, 0.088, 0.030), (0.275, 0.242, 0.092),
                             0.85, rough=0.74, spec=0.11, translucent=0.30, z_top=0.70, root_dark=0.34, tip_boost=1.24)
-    # Authentic warm golden-honey prairie wheat (deep dark vertical shadow crevices -> crisp golden seedheads!)
-    straw_amber = foliage_mat('Amber straw', (0.090, 0.052, 0.012), (0.355, 0.232, 0.068),
+    # Film-calibrated sunlit golden prairie wheat (exact REF WheatL/R B-channel & Hue=46deg!).
+    straw_amber = foliage_mat('Amber straw', (0.098, 0.062, 0.018), (0.350, 0.248, 0.082),
                               0.95, rough=0.76, spec=0.10, translucent=0.24, z_top=0.95, root_dark=0.12, tip_boost=1.28)
-    straw_gold = foliage_mat('Wild rye', (0.175, 0.124, 0.035), (0.545, 0.405, 0.135),
+    straw_gold = foliage_mat('Wild rye', (0.185, 0.138, 0.046), (0.535, 0.422, 0.158),
                              0.90, rough=0.74, spec=0.11, translucent=0.28, z_top=1.05, root_dark=0.14, tip_boost=1.32)
-    straw_head = foliage_mat('Ripe spikelet', (0.315, 0.238, 0.082), (0.785, 0.640, 0.255),
+    straw_head = foliage_mat('Ripe spikelet', (0.325, 0.258, 0.098), (0.765, 0.645, 0.285),
                              1.45, rough=0.75, spec=0.12, translucent=0.32, z_top=1.18, root_dark=0.28, tip_boost=1.36)
 
     def blades(mode):

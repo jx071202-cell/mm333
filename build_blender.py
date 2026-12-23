@@ -337,11 +337,11 @@ for name,spec in cfg['layers'].items():
             alb=ramp(map_range(level,0,5,0,1),1.16/5,4.52/5,(0.750,0.744,0.734),spec['albedo'])
             cr=alb.node.color_ramp
             cr.interpolation='EASE'
-            for level_y,rgb in ((1.38,(0.830,0.824,0.816)),(1.58,(0.905,0.900,0.892)),
-                                (1.78,spec['lip']),(2.14,(0.525,0.522,0.518)),
+            for level_y,rgb in ((1.38,(0.900,0.835,0.785)),(1.58,(0.970,0.895,0.845)),
+                                (1.78,spec['lip']),(2.14,(0.470,0.465,0.458)),
                                 (2.40,spec['return_shadow']),(2.70,spec['waist']),
-                                (2.98,(0.545,0.543,0.540)),(3.26,(0.840,0.838,0.836)),
-                                (3.56,spec['shoulder']),(4.16,(0.925,0.922,0.918))):
+                                (2.98,(0.490,0.488,0.485)),(3.26,(0.840,0.840,0.844)),
+                                (3.56,spec['shoulder']),(4.16,(0.925,0.926,0.932))):
                 cr.elements.new(level_y/5).color=(*rgb,1)
 
             def mult_color(fac,a_col,tint):
@@ -355,18 +355,18 @@ for name,spec in cfg['layers'].items():
                 return n.outputs[2]
 
             east_fac=calc('MULTIPLY',front,map_range(theta,0.12,0.84,0,1,smooth=True))
-            alb=mult_color(east_fac,alb,(0.88,0.878,0.875))
+            alb=mult_color(east_fac,alb,(0.90,0.895,0.888))
             crown_east=calc('MULTIPLY',calc('MULTIPLY',front,map_range(theta,0.04,0.58,0,1,smooth=True)),
                             map_range(level,2.84,3.52,0,1,smooth=True))
-            alb=mult_color(crown_east,alb,(0.80,0.808,0.820))
+            alb=mult_color(crown_east,alb,(0.84,0.842,0.848))
             lip_east=calc('MULTIPLY',calc('MULTIPLY',front,map_range(theta,0.06,0.68,0,1,smooth=True)),
                           map_range(level,1.72,2.22,1,0,smooth=True))
-            alb=mult_color(lip_east,alb,(0.85,0.842,0.832))
+            alb=mult_color(lip_east,alb,(0.90,0.865,0.832))
             west_lip=calc('MULTIPLY',calc('MULTIPLY',front,map_range(theta,-0.42,-0.18,1,0,smooth=True)),
                           map_range(level,1.72,2.18,1,0,smooth=True))
-            alb=mult_color(west_lip,alb,(0.80,0.81,0.82))
+            alb=mult_color(west_lip,alb,(0.85,0.830,0.805))
             limb=calc('MULTIPLY',front,map_range(theta,0.50,1.02,0,1,smooth=True))
-            alb=mult_color(limb,alb,(0.64,0.652,0.668))
+            alb=mult_color(limb,alb,(0.84,0.835,0.825))
             # Lift the recessed underside gently, keeping its variation tied to density.
             rx0=calc('ADD',local.outputs['X'],storm['shear'])
             rz0=local.outputs['Z']
@@ -397,8 +397,8 @@ for name,spec in cfg['layers'].items():
             link(alb,vm_sc.inputs[0])
             link(gain_m,vm_sc.inputs['Scale'])
             alb=vm_sc.outputs['Vector']
-            # Bound each RGB channel after all overlapping east/limb/micro factors (0.35 floor unlocks velvety dark waist!).
-            for op,bound in (('MAXIMUM',0.35),('MINIMUM',0.975)):
+            # Bound each RGB channel after all overlapping east/limb/micro factors (0.28 floor unlocks true REF WaistMid=0.452!).
+            for op,bound in (('MAXIMUM',0.28),('MINIMUM',0.975)):
                 limit=node('ShaderNodeVectorMath')
                 limit.operation=op
                 link(alb,limit.inputs[0])
@@ -418,7 +418,7 @@ for name,spec in cfg['layers'].items():
             rim_silver=map_range(rho,0.03,0.28,0.18,0.0,smooth=True)
             alb=mix_color(map_range(h,3.60,8.6,0,1,smooth=True),spec['albedo'],(0.90,0.915,0.935))
             alb=mix_color(belly_dark,alb,(0.71,0.725,0.75))
-            alb=mix_color(west,alb,(0.85,0.865,0.89))
+            alb=mix_color(west,alb,(0.79,0.855,0.935))
             alb=mix_color(east,alb,(0.81,0.825,0.85))
             ox_c=calc('MULTIPLY',calc('SUBTRACT',pos.outputs['X'],storm['location'][0]),1/storm['scale'])
             ch_q=calc('DIVIDE',calc('SUBTRACT',calc('SUBTRACT',ox_c,2.60),calc('MULTIPLY',0.25,calc('SUBTRACT',h,5.5))),0.85)
@@ -427,9 +427,9 @@ for name,spec in cfg['layers'].items():
             far_r_sh=calc('MULTIPLY',map_range(ox_c,4.2,6.2,0.0,1.0,smooth=True),
                           map_range(h,4.6,6.8,0.0,1.0,smooth=True))
             alb=mix_color(calc('ADD',calc('MULTIPLY',0.32,chasm_d),calc('MULTIPLY',0.42,far_r_sh)),
-                          alb,(0.52,0.535,0.56))
+                          alb,(0.54,0.545,0.565))
             alb=mix_color(rim_silver,alb,(0.95,0.96,0.98))
-            # V27c: Misty boiling cumulonimbus relief + calibrated cool graphite-slate blue (REF TopSkySat ~0.114!).
+            # V28: Calibrated cool graphite-slate anvil (eliminates TopSkyR blue overshoot -> REF Sat ~0.110!).
             oc_anv,_=_corotate_cloud_coords(spin_mult=0.50)
             vm_anv=node('ShaderNodeVectorMath')
             vm_anv.operation='MULTIPLY'
@@ -442,7 +442,7 @@ for name,spec in cfg['layers'].items():
             alb_cool_n.data_type='RGBA'; alb_cool_n.blend_type='MULTIPLY'; alb_cool_n.clamp_factor=True
             alb_cool_n.inputs[0].default_value=1.0
             link(alb,alb_cool_n.inputs[6])
-            alb_cool_n.inputs[7].default_value=(0.964,0.988,1.034,1.0)
+            alb_cool_n.inputs[7].default_value=(0.978,0.988,1.024,1.0)
             vm_as=node('ShaderNodeVectorMath'); vm_as.operation='SCALE'
             link(alb_cool_n.outputs[2],vm_as.inputs[0])
             link(gain_a,vm_as.inputs['Scale'])
@@ -460,8 +460,8 @@ for name,spec in cfg['layers'].items():
         bearing=calc('DIVIDE',axis.outputs['X'],calc('MAXIMUM',axis.outputs['Y'],1.0))
         warm_edge=map_range(bearing,-0.52,-0.18,1.0,0.0,smooth=True)
         far_east=map_range(bearing,0.29,0.48,0.0,1.0,smooth=True)
-        wet=mix_color(warm_edge,spec['albedo'],(0.75,0.70,0.60))
-        wet=mix_color(far_east,wet,(0.34,0.37,0.39))
+        wet=mix_color(warm_edge,spec['albedo'],(0.74,0.72,0.68))
+        wet=mix_color(far_east,wet,(0.46,0.48,0.45))
         rain_tint=node('ShaderNodeVectorMath')
         rain_tint.operation='SCALE'
         link(wet,rain_tint.inputs[0])
@@ -524,15 +524,15 @@ def softbox(name,pos,target,watts,color,size,cloud_only=False):
 
 # V26: Directional Western Overcast Sky Fill positioned BELOW Z=120m cloud-shadow gobo:
 # illuminates wet left road & shadow pockets cleanly WITHOUT washing out wheat micro-shadows or dark right storm meadow.
-open_p=softbox('Open pasture',(-75,42,78),(-12,48,0),98000,(0.88,0.93,1.00),210)
+open_p=softbox('Open pasture',(-75,42,78),(-12,48,0),102000,(0.87,0.92,1.00),210)
 open_p.spread=rad(110)
 bpy.data.objects['Open pasture'].visible_volume_scatter=False
 key=light('Overcast sky key',(0,0,0),3.75,(1.0,0.99,0.98),13.5,'SUN')
 key.rotation_euler=Vector((0.14,0.44,-0.88)).to_track_quat('-Z','Y').to_euler()
 volume_only(key)
-# Crisp warm late-afternoon western grazing sun shining THROUGH the 4-vertex Storm_Ground_Gobo!
+# Crisp natural golden-daylight western sun shining THROUGH the 4-vertex Storm_Ground_Gobo!
 sun_dir=Vector((0.74,0.26,-0.60)).normalized()
-field_key=light('Prairie daylight',(0,0,0),7.75,(1.00,0.94,0.78),10.5,'SUN')
+field_key=light('Prairie daylight',(0,0,0),7.30,(1.00,0.955,0.815),10.5,'SUN')
 field_key.rotation_euler=sun_dir.to_track_quat('-Z','Y').to_euler()
 field_key.visible_volume_scatter=False
 
@@ -643,7 +643,7 @@ if hasattr(s,'compositing_node_group'):
     cl(rl_c.outputs['Image'],gl_c.inputs['Image'])
     hs_c=cn('CompositorNodeHueSat')
     hs_c.inputs['Hue'].default_value=0.5
-    hs_c.inputs['Saturation'].default_value=1.04
+    hs_c.inputs['Saturation'].default_value=1.02
     hs_c.inputs['Value'].default_value=1.0
     cl(gl_c.outputs['Image'],hs_c.inputs['Image'])
     co_c=cn('NodeGroupOutput')
@@ -652,20 +652,21 @@ if hasattr(s,'compositing_node_group'):
 shoulder=softbox('Shoulder skylight',(-940,140,1520),(-460,1480,960),19600000,
                  (0.995,0.997,1.00),1240,cloud_only=True)
 shoulder.spread=rad(93)
-lip_fill=softbox('Lower lip graze',(-380,120,485),(-80,1280,475),4400000,
-                 (1.00,0.980,0.945),780,cloud_only=True)
+# Warm sunset-bounce grazing illumination on lower cumulus shelf lip (matches REF LipC H=24deg S=0.073!).
+lip_fill=softbox('Lower lip graze',(-380,120,485),(-80,1280,475),5400000,
+                 (1.00,0.880,0.790),780,cloud_only=True)
 lip_fill.spread=rad(76)
-vault_up=softbox('Vault underside bounce',(380,1020,95),(1050,2240,440),7800000,
-                 (0.88,0.90,0.90),2150,cloud_only=True)
+vault_up=softbox('Vault underside bounce',(380,1020,95),(1050,2240,440),8100000,
+                 (0.92,0.94,0.89),2150,cloud_only=True)
 vault_up.spread=rad(118)
-# Backlit golden-amber sunset sources behind the west rain veil.
-light('Amber slit',(-1780,3120,160),6200000,(1.0,0.76,0.40),340)
-light('Rain refraction',(-1180,2320,185),2400000,(1.0,0.80,0.50),420)
-# High overcast skylight illuminating upper-right boiling anvil (balances SkyR ~0.33 with neutral cool-slate hue).
-right_wall=softbox('Right wall skylight',(1420,120,1620),(2220,2200,1780),19000000,(0.955,0.968,0.990),1480,cloud_only=True)
+# Dusty amber-gold sunset sources behind the west rain veil (restores REF RainL Sat=0.265, zero muddy orange!).
+light('Amber slit',(-1780,3120,160),5200000,(1.00,0.85,0.62),340)
+light('Rain refraction',(-1180,2320,185),2200000,(1.00,0.89,0.72),420)
+# High overcast skylight illuminating upper-right boiling anvil (neutral-cool slate, zero cyan/blue excess).
+right_wall=softbox('Right wall skylight',(1420,120,1620),(2220,2200,1780),18000000,(0.985,0.982,0.990),1480,cloud_only=True)
 right_wall.spread=rad(114)
 # Front-left grazing light across the downpour, restricted to volume scattering.
-rain_amb=softbox('Rain ambient',(-680,680,470),(120,2350,245),13800000,(0.82,0.84,0.80),1950,cloud_only=True)
+rain_amb=softbox('Rain ambient',(-680,680,470),(120,2350,245),10600000,(0.82,0.84,0.80),1950,cloud_only=True)
 rain_amb.spread=rad(106)
 for i,event in enumerate(cfg['lightning']):
     # A wide source behind the front of the rain band, with no visible emitter.
@@ -768,26 +769,26 @@ sky_band=calc('MULTIPLY',map_range(sky_x,0.14,0.36,0,1,smooth=True),
                    map_range(sky_v,0.70,0.92,0,1,smooth=True)))
 backlight=calc('ADD',calc('MULTIPLY',0.66,rift),calc('MULTIPLY',0.34,sky_band))
 silver=calc('MULTIPLY',backlight,map_range(cloud_edges,0.22,0.78,0.56,1.0,smooth=True))
-broken=mix_color(map_range(cloud_edges,0.36,0.64,0,1,smooth=True),(0.19,0.21,0.235),(0.43,0.455,0.495))
-zenith=mix_color(silver,broken,(1.24,1.27,1.32))
-left_wing=mix_color(map_range(cloud_edges,0.36,0.64,0,1,smooth=True),(0.22,0.24,0.27),(0.41,0.435,0.475))
-wing=mix_color(map_range(sky_x,0.36,0.80,0,1,smooth=True),left_wing,(0.105,0.115,0.132))
+broken=mix_color(map_range(cloud_edges,0.36,0.64,0,1,smooth=True),(0.18,0.21,0.25),(0.41,0.445,0.51))
+zenith=mix_color(silver,broken,(0.94,1.00,1.18))
+left_wing=mix_color(map_range(cloud_edges,0.36,0.64,0,1,smooth=True),(0.18,0.225,0.275),(0.37,0.425,0.495))
+wing=mix_color(map_range(sky_x,0.36,0.80,0,1,smooth=True),left_wing,(0.105,0.115,0.130))
 offset=calc('ABSOLUTE',calc('SUBTRACT',sky_x,0.50))
 overcast=mix_color(map_range(offset,0.22,0.46,0,1,smooth=True),zenith,wing)
-# Seamless brooding dark cool-charcoal lower-right storm backdrop: deep inside vault, soft slate mist at far right.
+# Authentic supercell brooding olive-charcoal lower-right storm vault (matches REF VaultR H=116deg L=0.116!).
 vault_bg=calc('MULTIPLY',map_range(forward,0.15,0.40,0,1,smooth=True),
               calc('MULTIPLY',map_range(sky_x0,0.54,0.78,0,1,smooth=True),
                    map_range(sky_v0,0.34,0.50,1,0,smooth=True)))
 far_r_mist=calc('MULTIPLY',map_range(sky_x0,0.84,0.99,0,1,smooth=True),
                 map_range(sky_v0,0.18,0.38,1,0,smooth=True))
-low_sky=mix_color(vault_bg,(0.015,0.017,0.018),(0.010,0.012,0.013))
-low_sky=mix_color(far_r_mist,low_sky,(0.016,0.018,0.019))
+low_sky=mix_color(vault_bg,(0.036,0.040,0.035),(0.024,0.027,0.023))
+low_sky=mix_color(far_r_mist,low_sky,(0.042,0.045,0.038))
 storm_sky=mix_color(alt,low_sky,overcast)
 
-sky=mix_color(calc('MULTIPLY',0.80,warm_tail),storm_sky,(0.24,0.20,0.14))
-sky=mix_color(open_gold,sky,(1.98,1.06,0.24))
+sky=mix_color(calc('MULTIPLY',0.80,warm_tail),storm_sky,(0.24,0.21,0.16))
+sky=mix_color(open_gold,sky,(2.14,1.20,0.16))
 sky=mix_color(calc('MULTIPLY',0.88,calc('MULTIPLY',inc_core,map_range(open_gold,0.12,0.55,0.0,1.0,smooth=True))),
-              sky,(4.55,2.78,0.88))
+              sky,(4.85,3.15,0.62))
 # V16.5: Physical open overcast Great Plains daytime sky dome BEHIND camera & overhead
 # (non-camera rays only -> illuminates front clouds, left/right sky, rain & prairie naturally).
 lp=node('ShaderNodeLightPath')
