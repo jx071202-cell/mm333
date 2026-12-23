@@ -44,8 +44,8 @@ def build(s, obj, material, shape, rod, cable, rand):
             ditch = 0.0
 
         # Gentle west-facing roadside slope catching warm western sunlight.
-        berm_u = (d - 2.25) / 1.95
-        berm = 0.11 * exp(-(berm_u * berm_u))
+        berm_u = (d - 2.10) / 1.85
+        berm = 0.17 * exp(-(berm_u * berm_u))
         fur_u = (d - 4.35) / 1.25
         outer_furrow = -0.05 * exp(-(fur_u * fur_u))
 
@@ -221,22 +221,22 @@ def build(s, obj, material, shape, rod, cable, rand):
         comb_f.inputs['Z'].default_value = 0.0
         furrows = new_noise(nt, comb_f.outputs['Vector'], 1.0, detail=4.5, rough=0.62)
 
-        # Dark organic tuft/shadow pockets breaking up flat CG smoothness (seamlessly matches 3D clumps!).
-        pocket_n = new_noise(nt, pos, 0.34, detail=5.5, rough=0.72)
-        micro_ao = new_noise(nt, pos, 2.80, detail=6.0, rough=0.76)
+        # Soft organic tuft/shadow pockets matching 3D meadow seamlessly (zero flat golf-course lawn!).
+        pocket_n = new_noise(nt, pos, 0.34, detail=5.0, rough=0.68)
+        micro_ao = new_noise(nt, pos, 2.80, detail=5.5, rough=0.72)
         pocket_fac = new_ramp(nt, new_mix(nt, 0.42, pocket_n, micro_ao), [
-            (0.24, (0.52, 0.56, 0.46)),
+            (0.24, (0.58, 0.62, 0.54)),
             (0.54, (0.90, 0.92, 0.88)),
-            (0.82, (1.14, 1.12, 1.04)),
+            (0.82, (1.12, 1.11, 1.04)),
         ], 'EASE')
 
         field_mix = new_mix(nt, 0.45, new_mix(nt, 0.48, broad, furrows), new_mix(nt, 0.52, med, clump))
-        # Calibrated olive-meadow ground matching 3D pasture grass canopy (ZERO bald bright neon gaps!).
+        # Calibrated olive-meadow ground matching REF PrairieM ~0.46 & PrairieR ~0.31 cleanly!
         base_col = new_ramp(nt, field_mix, [
-            (0.18, (0.042, 0.062, 0.018)),   # damp shadow hollow
-            (0.44, (0.105, 0.138, 0.038)),   # natural Great Plains prairie olive
-            (0.68, (0.195, 0.222, 0.064)),   # sunlit lime-olive meadow
-            (0.88, (0.285, 0.292, 0.102)),   # warm pale grass crest
+            (0.18, (0.036, 0.056, 0.013)),   # damp shadow hollow
+            (0.44, (0.080, 0.118, 0.024)),   # natural Great Plains prairie olive
+            (0.68, (0.145, 0.188, 0.040)),   # sunlit lime-olive meadow
+            (0.88, (0.215, 0.245, 0.062)),   # warm pale grass crest
         ], 'EASE')
         base_col = new_mix(nt, 1.0, base_col, pocket_fac, 'MULTIPLY')
 
@@ -249,18 +249,18 @@ def build(s, obj, material, shape, rod, cable, rand):
         ditch_u = new_math(nt, 'MULTIPLY', new_math(nt, 'ABSOLUTE', new_math(nt, 'SUBTRACT', d_c, -1.25)), 0.36)
         ditch_fac = new_ramp(nt, ditch_u, [(0.12, (0.82, 0.82, 0.82)), (0.94, (0.0, 0.0, 0.0))], 'EASE')
         ditch_col = new_ramp(nt, new_mix(nt, 0.45, med, clump), [
-            (0.24, (0.024, 0.056, 0.014)),
-            (0.76, (0.088, 0.148, 0.032)),
+            (0.24, (0.020, 0.052, 0.012)),
+            (0.76, (0.078, 0.138, 0.028)),
         ], 'EASE')
         base_col = new_mix(nt, ditch_fac, base_col, ditch_col)
 
-        # Soft mottled sunlit roadside embankment track (d_c ~ +0.8..+3.0), broken by clump noise so NEVER a smooth ramp!
-        berm_u = new_math(nt, 'MULTIPLY', new_math(nt, 'ABSOLUTE', new_math(nt, 'SUBTRACT', d_c, 1.85)), 0.56)
-        berm_raw = new_ramp(nt, berm_u, [(0.06, (0.72, 0.72, 0.72)), (0.90, (0.0, 0.0, 0.0))], 'EASE')
+        # Sunlit yellow-lime roadside embankment crest (d_c ~ +0.8..+3.0), broken softly by clump noise!
+        berm_u = new_math(nt, 'MULTIPLY', new_math(nt, 'ABSOLUTE', new_math(nt, 'SUBTRACT', d_c, 1.85)), 0.52)
+        berm_raw = new_ramp(nt, berm_u, [(0.06, (0.84, 0.84, 0.84)), (0.90, (0.0, 0.0, 0.0))], 'EASE')
         berm_fac = new_mix(nt, 1.0, berm_raw, pocket_fac, 'MULTIPLY')
         berm_col = new_ramp(nt, clump, [
-            (0.24, (0.145, 0.195, 0.048)),
-            (0.76, (0.275, 0.315, 0.095)),
+            (0.24, (0.185, 0.255, 0.048)),
+            (0.76, (0.345, 0.405, 0.088)),
         ], 'EASE')
         base_col = new_mix(nt, berm_fac, base_col, berm_col)
 
@@ -290,16 +290,16 @@ def build(s, obj, material, shape, rod, cable, rand):
         return m
 
     def build_bitumen_mat():
-        """Authentic damp rural highway asphalt with smooth continuous silvery-warm sky sheen."""
-        m = material('Rain-dark bitumen', (0.072, 0.070, 0.066), 0.34)
+        """Authentic dark damp rural highway asphalt calibrated 1:1 to REF RoadL=0.321."""
+        m = material('Rain-dark bitumen', (0.048, 0.049, 0.050), 0.36)
         nt = m.node_tree
         link = nt.links.new
         bs = nt.nodes.get('Principled BSDF')
-        bs.inputs['Specular IOR Level'].default_value = 0.56
+        bs.inputs['Specular IOR Level'].default_value = 0.42
         if 'Coat Weight' in bs.inputs:
-            bs.inputs['Coat Weight'].default_value = 0.30
+            bs.inputs['Coat Weight'].default_value = 0.20
         if 'Coat Roughness' in bs.inputs:
-            bs.inputs['Coat Roughness'].default_value = 0.26
+            bs.inputs['Coat Roughness'].default_value = 0.28
         pos = nt.nodes.new('ShaderNodeNewGeometry').outputs['Position']
         d_c, t_c = road_axis_coords(nt, pos)
 
@@ -326,9 +326,9 @@ def build(s, obj, material, shape, rod, cable, rand):
 
         grit = new_noise(nt, pos, 36.0, detail=5.5, rough=0.72)
         asphalt_tone = new_ramp(nt, new_mix(nt, 0.25, wet_wear, grit), [
-            (0.22, (0.112, 0.108, 0.100)),
-            (0.54, (0.068, 0.066, 0.061)),
-            (0.84, (0.040, 0.039, 0.037)),
+            (0.22, (0.074, 0.073, 0.074)),
+            (0.54, (0.046, 0.047, 0.048)),
+            (0.84, (0.028, 0.029, 0.030)),
         ], 'EASE')
         edge_mask = new_ramp(nt, u_road, [
             (0.00, (0.45, 0.45, 0.45)),
@@ -336,12 +336,12 @@ def build(s, obj, material, shape, rod, cable, rand):
             (0.93, (0.00, 0.00, 0.00)),
             (1.00, (0.48, 0.48, 0.48)),
         ], 'EASE')
-        link(new_mix(nt, edge_mask, asphalt_tone, (0.088, 0.082, 0.070)), bs.inputs['Base Color'])
+        link(new_mix(nt, edge_mask, asphalt_tone, (0.056, 0.054, 0.048)), bs.inputs['Base Color'])
 
         rough_val = new_ramp(nt, wet_wear, [
-            (0.20, (0.46, 0.46, 0.46)),
-            (0.55, (0.31, 0.31, 0.31)),
-            (0.84, (0.19, 0.19, 0.19)),
+            (0.20, (0.52, 0.52, 0.52)),
+            (0.55, (0.38, 0.38, 0.38)),
+            (0.84, (0.26, 0.26, 0.26)),
         ], 'EASE')
         link(rough_val, bs.inputs['Roughness'])
 
@@ -516,7 +516,7 @@ def build(s, obj, material, shape, rod, cable, rand):
             prev[j] = tip
 
     # Subtle slim weathered wooden fence posts peeking behind wheat like ref_target.jpg!
-    for fx, fy, fh in ((1.8, 28.5, 0.82), (42.0, 96.0, 1.15)):
+    for fx, fy, fh in ((-3.2, 42.0, 0.85), (1.8, 28.5, 0.82), (14.5, 48.0, 0.92), (42.0, 96.0, 1.15)):
         fd, ft = unpoint(fx, fy)
         fz = turf(fd, ft)
         rod((fx, fy, fz - 0.10), (fx + uniform(-0.05, 0.05), fy, fz + fh), 0.055, wood, 'Fence post')
@@ -718,13 +718,13 @@ def build(s, obj, material, shape, rod, cable, rand):
         ob.rotation_euler = (uniform(-0.04, 0.04), uniform(-0.04, 0.04),
                              uniform(0, pi * 2) if yaw is None else yaw)
 
-    # 4A. Low dark roadside scrub/weeds left of highway behind utility poles (tucked cleanly below crossarms!).
-    for t_s in range(42, 390, 16):
-        dj = -18.5 - uniform(0.0, 6.5)
+    # 4A. Dark roadside scrub/brush left of highway anchoring leaning utility poles against the golden sunset!
+    for t_s in range(36, 390, 15):
+        dj = -18.2 - uniform(0.0, 6.8)
         tj = t_s + uniform(-4.0, 4.0)
         px, py, _ = point(dj, tj)
-        sh = uniform(1.3, 2.7) * (0.75 + 0.35 * smoothstep(90.0, 240.0, t_s))
-        sw = uniform(8.5, 14.5)
+        sh = uniform(1.9, 3.6) * (0.78 + 0.35 * smoothstep(80.0, 240.0, t_s))
+        sw = uniform(9.0, 15.5)
         place_tree('hedge', px, py, sw, sw * uniform(0.75, 1.1), sh)
 
     # 4B. Distant horizon hedgerow + irregular Great Plains oak shelterbelt.
@@ -782,28 +782,28 @@ def build(s, obj, material, shape, rod, cable, rand):
         place_tree(akind, ax + uniform(-4.0, 4.0), ay + uniform(-8.0, 8.0),
                    aw * uniform(0.92, 1.10), aw * uniform(0.86, 1.08), ah * uniform(0.94, 1.08))
 
-    # ---- 5. Photoreal Chaotic Grass, Mowed Ditch Turf & Ultra-Fine Warm Golden-Honey Wheat ----
+    # ---- 5. Photoreal Chaotic Grass, Mowed Ditch Turf & Crisp Golden-Honey Prairie Wheat (V27b) ----
     ditch_greens = [
-        foliage_mat('Ditch emerald', (0.022, 0.062, 0.012), (0.105, 0.195, 0.032),
-                    0.55, rough=0.66, spec=0.14, translucent=0.32, z_top=0.28, root_dark=0.40, tip_boost=1.24),
-        foliage_mat('Ditch lime', (0.075, 0.145, 0.026), (0.285, 0.375, 0.072),
-                    0.75, rough=0.62, spec=0.14, translucent=0.38, z_top=0.30, root_dark=0.48, tip_boost=1.34),
+        foliage_mat('Ditch emerald', (0.016, 0.048, 0.009), (0.078, 0.158, 0.024),
+                    0.55, rough=0.66, spec=0.14, translucent=0.30, z_top=0.28, root_dark=0.36, tip_boost=1.18),
+        foliage_mat('Ditch lime', (0.092, 0.162, 0.026), (0.310, 0.388, 0.072),
+                    0.75, rough=0.60, spec=0.14, translucent=0.38, z_top=0.30, root_dark=0.52, tip_boost=1.34),
     ]
     pasture_greens = [
-        foliage_mat('Pasture leaf', (0.038, 0.074, 0.016), (0.165, 0.225, 0.048),
-                    0.48, rough=0.70, spec=0.12, translucent=0.36, z_top=0.40, root_dark=0.52, tip_boost=1.26),
-        foliage_mat('Sunlit oat grass', (0.095, 0.142, 0.032), (0.310, 0.355, 0.092),
-                    0.65, rough=0.68, spec=0.12, translucent=0.40, z_top=0.45, root_dark=0.56, tip_boost=1.30),
+        foliage_mat('Pasture leaf', (0.036, 0.068, 0.015), (0.140, 0.195, 0.040),
+                    0.48, rough=0.72, spec=0.11, translucent=0.34, z_top=0.36, root_dark=0.56, tip_boost=1.20),
+        foliage_mat('Sunlit oat grass', (0.080, 0.125, 0.026), (0.245, 0.295, 0.068),
+                    0.65, rough=0.70, spec=0.11, translucent=0.38, z_top=0.40, root_dark=0.60, tip_boost=1.24),
     ]
-    verge_tan = foliage_mat('Dry verge sedge', (0.105, 0.092, 0.028), (0.315, 0.265, 0.088),
-                            0.85, rough=0.74, spec=0.11, translucent=0.32, z_top=0.70, root_dark=0.36, tip_boost=1.26)
-    # Authentic warm golden-honey prairie wheat (rich deep shadowed stalks -> warm gold -> sunlit cream-gold tips!)
-    straw_amber = foliage_mat('Amber straw', (0.115, 0.068, 0.018), (0.385, 0.255, 0.078),
-                              0.95, rough=0.76, spec=0.10, translucent=0.28, z_top=0.95, root_dark=0.26, tip_boost=1.26)
-    straw_gold = foliage_mat('Wild rye', (0.195, 0.138, 0.042), (0.555, 0.415, 0.148),
-                             0.90, rough=0.74, spec=0.11, translucent=0.32, z_top=1.05, root_dark=0.28, tip_boost=1.30)
-    straw_head = foliage_mat('Ripe spikelet', (0.315, 0.245, 0.092), (0.765, 0.635, 0.285),
-                             1.45, rough=0.75, spec=0.12, translucent=0.34, z_top=1.18, root_dark=0.42, tip_boost=1.34)
+    verge_tan = foliage_mat('Dry verge sedge', (0.095, 0.084, 0.024), (0.285, 0.240, 0.078),
+                            0.85, rough=0.74, spec=0.11, translucent=0.30, z_top=0.70, root_dark=0.34, tip_boost=1.24)
+    # Authentic warm golden-honey prairie wheat (deep dark vertical shadow crevices -> crisp golden seedheads!)
+    straw_amber = foliage_mat('Amber straw', (0.090, 0.052, 0.012), (0.355, 0.232, 0.068),
+                              0.95, rough=0.76, spec=0.10, translucent=0.24, z_top=0.95, root_dark=0.12, tip_boost=1.28)
+    straw_gold = foliage_mat('Wild rye', (0.175, 0.124, 0.035), (0.545, 0.405, 0.135),
+                             0.90, rough=0.74, spec=0.11, translucent=0.28, z_top=1.05, root_dark=0.14, tip_boost=1.32)
+    straw_head = foliage_mat('Ripe spikelet', (0.315, 0.238, 0.082), (0.785, 0.640, 0.255),
+                             1.45, rough=0.75, spec=0.12, translucent=0.32, z_top=1.18, root_dark=0.28, tip_boost=1.36)
 
     def blades(mode):
         """Build chaotic, multi-angle, botanically-accurate grass/wheat tufts (ZERO uniform combed rug!)."""
@@ -815,12 +815,12 @@ def build(s, obj, material, shape, rod, cable, rand):
         verts, faces, ids, gust = [], [], [], []
 
         if rye:
-            # ULTRA-FINE slender dense wheat stalks (240 clumps x 11 = 2640 fine stems per patch!)
-            n_clumps, n_per = 220, 11
+            # Crisp upright wild wheat clumps with visible vertical dark shadow gaps (NOT a fuzzy sponge!).
+            n_clumps, n_per = 120, 11
             mats = [pasture_greens[0], straw_amber, straw_gold, straw_head]
         elif wisp:
-            # Sparse, wispy, drooping dry stalks for the broken right foreground margin (X=63-95%).
-            n_clumps, n_per = 85, 8
+            # Organic shadowed golden-straw tufts sweeping across bottom-right edge (X=64-100%, Y=0-6.5%).
+            n_clumps, n_per = 115, 9
             mats = [pasture_greens[0], pasture_greens[1], straw_amber, straw_gold, straw_head]
         elif mowed:
             # Short, chaotic, multi-directional emerald mowed ditch turf (NEVER combed 1m hair!).
@@ -828,15 +828,15 @@ def build(s, obj, material, shape, rod, cable, rand):
             mats = ditch_greens
         elif mode == 'berm_lime':
             # Bright sunlit yellow-lime roadside embankment stripe leading straight to horizon vanishing point!
-            n_clumps, n_per = 165, 9
+            n_clumps, n_per = 175, 9
             mats = [ditch_greens[1], ditch_greens[0]]
         elif mix:
             # Shaggy transitional fenceline weeds & mixed green/dry grasses on ditch embankment.
-            n_clumps, n_per = 155, 9
+            n_clumps, n_per = 145, 9
             mats = [pasture_greens[0], pasture_greens[1], verge_tan, straw_amber, straw_head]
         else:
-            # Low irregular chaotic midground meadow tufts (breaks flat ground without combed needles!).
-            n_clumps, n_per = 75, 7
+            # Natural low prairie tussock grass (gives subtle pasture grain without golf-lawn flatness or Velcro!).
+            n_clumps, n_per = 95, 7
             mats = [pasture_greens[0], pasture_greens[1], verge_tan]
 
         for _ in range(n_clumps):
@@ -848,11 +848,11 @@ def build(s, obj, material, shape, rod, cable, rand):
                 d_b = u + uniform(-0.075, 0.075)
                 t_b = v + uniform(-0.075, 0.075)
                 if rye:
-                    understory = rand.random() < 0.28
-                    length = root * (uniform(0.16, 0.42) if understory else uniform(0.54, 1.18))
+                    understory = rand.random() < 0.24
+                    length = root * (uniform(0.16, 0.42) if understory else uniform(0.62, 1.28))
                 elif wisp:
-                    understory = rand.random() < 0.52
-                    length = root * (uniform(0.16, 0.36) if understory else uniform(0.36, 0.72))
+                    understory = rand.random() < 0.28
+                    length = root * (uniform(0.16, 0.36) if understory else uniform(0.46, 0.86))
                 elif mowed or mode == 'berm_lime':
                     understory = False
                     length = root * uniform(0.09, 0.25)
@@ -861,31 +861,31 @@ def build(s, obj, material, shape, rod, cable, rand):
                     length = root * (uniform(0.30, 0.76) if rand.random() < 0.42 else uniform(0.12, 0.32))
                 else:
                     understory = False
-                    length = root * uniform(0.14, 0.36)
+                    length = root * uniform(0.10, 0.25)
 
-                # Natural chaotic 360-degree growth + gentle wind bias (breaks synthetic combed-carpet look!).
+                # Natural chaotic 360-degree growth + crisp upright wheat stems (breaks flat carpet!).
                 az = clump_az + uniform(-1.35, 1.35)
                 if rye and not understory:
-                    reach = uniform(0.03, 0.16)
-                    fan = uniform(0.02, 0.12)  # mostly upright slender wheat with slight chaotic sway
+                    reach = uniform(0.02, 0.11)
+                    fan = uniform(0.01, 0.08)  # tall crisp upright prairie wheat stalks like REF
                 elif wisp and not understory:
-                    reach = uniform(0.10, 0.38)
-                    fan = uniform(0.14, 0.38)  # drooping wispy right-side straw
+                    reach = uniform(0.07, 0.26)
+                    fan = uniform(0.08, 0.24)  # broken bottom-right dry tufts
                 elif mowed or mode == 'berm_lime':
                     reach = uniform(0.08, 0.36)
                     fan = uniform(0.06, 0.22)
                 else:
-                    reach = uniform(0.12, 0.45)
-                    fan = uniform(0.08, 0.28)
+                    reach = uniform(0.10, 0.38)
+                    fan = uniform(0.06, 0.22)
 
                 dx, dy = reach * cos(az), reach * sin(az)
-                # Hair-thin realistic stems (rye/wisp ~3-6mm wide, NOT fat 4cm paper spears!).
+                # Crisp readable stems & seedheads (zero blurry sponge, zero fat paper triangles).
                 if rye or wisp:
-                    width = uniform(0.0024, 0.0048) if not understory else uniform(0.0040, 0.0072)
+                    width = uniform(0.0038, 0.0068) if not understory else uniform(0.0044, 0.0076)
                 elif mowed or mode == 'berm_lime':
                     width = uniform(0.0045, 0.0085)
                 elif far:
-                    width = uniform(0.012, 0.022)
+                    width = uniform(0.009, 0.016)
                 else:
                     width = uniform(0.0040, 0.0078)
                 angle = uniform(0, pi)
@@ -894,20 +894,20 @@ def build(s, obj, material, shape, rod, cable, rand):
                     if understory:
                         mat_i, seed, seed_mat = 0, False, 0
                     else:
-                        mat_i = 1 if rand.random() < 0.44 else 2
-                        seed = length > 0.44 and rand.random() < 0.72
+                        mat_i = 1 if rand.random() < 0.42 else 2
+                        seed = length > 0.44 and rand.random() < 0.80
                         seed_mat = 3
                 elif wisp:
                     if understory:
-                        mat_i, seed, seed_mat = (0 if rand.random() < 0.58 else 1), False, 0
+                        mat_i, seed, seed_mat = (0 if rand.random() < 0.62 else 1), False, 0
                     else:
-                        mat_i = 2 if rand.random() < 0.48 else 3
-                        seed = length > 0.34 and rand.random() < 0.60
+                        mat_i = 2 if rand.random() < 0.54 else 3
+                        seed = length > 0.36 and rand.random() < 0.64
                         seed_mat = 4
                 elif mowed:
                     mat_i, seed, seed_mat = int(rand.random() < 0.32), False, 1
                 elif mode == 'berm_lime':
-                    mat_i, seed, seed_mat = int(rand.random() < 0.18), False, 1
+                    mat_i, seed, seed_mat = int(rand.random() < 0.14), False, 1
                 elif mix:
                     rm = rand.random()
                     mat_i = 0 if rm < 0.34 else (1 if rm < 0.62 else (2 if rm < 0.84 else 3))
@@ -915,12 +915,12 @@ def build(s, obj, material, shape, rod, cable, rand):
                     seed_mat = 4
                 else:
                     rm = rand.random()
-                    mat_i = 0 if rm < 0.46 else (1 if rm < 0.84 else 2)
+                    mat_i = 0 if rm < 0.44 else (1 if rm < 0.86 else 2)
                     seed, seed_mat = False, 1
 
                 if seed:
-                    # Slender elongated natural rye/wheat seed head (taper max 1.18, NOT fat 2.05 triangle!).
-                    profile = ((0.0, 0.82), (0.45, 0.62), (0.76, 0.56), (0.84, 1.18), (0.94, 0.92), (1.0, 0.04))
+                    # Crisp elongated natural prairie wheat/oat spikelet head.
+                    profile = ((0.0, 0.84), (0.45, 0.64), (0.75, 0.58), (0.83, 1.38), (0.93, 1.04), (1.0, 0.04))
                 elif far or mowed or mode == 'berm_lime':
                     profile = ((0.0, 1.0), (0.58, 0.70), (1.0, 0.03))
                 else:
@@ -937,7 +937,7 @@ def build(s, obj, material, shape, rod, cable, rand):
                         vx = x_b + w * cos(angle + q * 0.8)
                         vy = y_b + w * sin(angle + q * 0.8)
                         verts.append((vx, vy, z_b))
-                        b = length * q * q * (0.42 if rye else 0.68) * (0.84 + 0.28 * sin(t_b * 3.1 + d_b * 1.9))
+                        b = length * q * q * (0.42 if (rye or wisp) else 0.68) * (0.84 + 0.28 * sin(t_b * 3.1 + d_b * 1.9))
                         gust.extend((vx + 0.24 * b, vy + 0.14 * b, z_b - 0.10 * b))
                     if q:
                         faces.append((k - 2, k - 1, k + 1, k))
@@ -992,7 +992,7 @@ def build(s, obj, material, shape, rod, cable, rand):
             if y > 50.0 and rand.random() < 0.25:
                 continue
             is_outer_berm = dj > 2.35 and rand.random() < smoothstep(2.2, 3.6, dj) * 0.62
-            is_sun_stripe = (0.55 < dj < 2.35) and y < 72.0
+            is_sun_stripe = (0.80 < dj < 2.20) and y < 68.0
             if is_outer_berm:
                 entry = rand.choice(mix_bank)
             elif is_sun_stripe:
@@ -1024,62 +1024,61 @@ def build(s, obj, material, shape, rod, cable, rand):
             place_patch('berm_mix', rand.choice(mix_bank), dj, tj, sc, sc, sz, uniform(-pi, pi), animate=(y < 26.0))
         d_cur += 1.10
 
-    # 5C. HERO FOREGROUND GOLDEN WHEAT at X=34..64% (y=9.0..21.5m) with bold uneven crest,
-    # breaking into pale wispy straw arching cleanly across bottom-right edge (X=63..96%, y=9.0..16.2m)!
+    # 5C. HERO FOREGROUND GOLDEN WHEAT (V27b): crisp upright wheat clumps at X=34..64% with
+    # organic jagged crest, tapering into shorter, sparser storm-shadowed tufts along bottom-right (X=64..100%, Y=0..5.5%).
     y_cur = 9.0
     while y_cur <= 22.5:
         x_lo = -0.44 * y_cur
-        x_hi = 1.08 * y_cur
+        x_hi = 1.14 * y_cur
         x_cur = x_lo
         while x_cur <= x_hi:
-            xj = x_cur + uniform(-0.36, 0.36)
-            yj = y_cur + uniform(-0.36, 0.36)
-            x_cur += 0.78
+            xj = x_cur + uniform(-0.38, 0.38)
+            yj = y_cur + uniform(-0.38, 0.38)
+            x_cur += 0.86
             dj, tj = unpoint(xj, yj)
             if dj < 3.6:
                 continue
             bearing = xj / max(yj, 1.0)
-            w_b = 0.055 * sin(yj * 0.48 + 0.6) + 0.032 * sin(xj * 0.92 - 1.1)
-            w_y = 1.65 * sin(bearing * 9.5 + 0.4) + 0.85 * sin(xj * 0.65 - 0.9)
+            w_b = 0.068 * sin(yj * 0.48 + 0.6) + 0.042 * sin(xj * 0.92 - 1.1)
+            w_y = 1.85 * sin(bearing * 8.5 + 0.4) + 0.95 * sin(xj * 0.65 - 0.9)
 
-            in_hero_x = smoothstep(-0.34, -0.22, bearing + w_b) * (1.0 - smoothstep(0.16, 0.34, bearing + w_b))
-            in_hero_y = 1.0 - smoothstep(16.2, 21.4, yj + w_y)
+            in_hero_x = smoothstep(-0.35, -0.24, bearing + w_b) * (1.0 - smoothstep(0.16, 0.44, bearing + w_b))
+            in_hero_y = 1.0 - smoothstep(15.6, 20.6, yj + w_y)
             hero_rho = in_hero_x * in_hero_y
 
-            # Sparse low drooping straw tufts ONLY at very bottom-right foreground (X=62..90%, y=9.0..14.0m)
-            # leaving far-right X=85..100% predominantly dark brooding storm meadow like REF!
-            in_right_x = smoothstep(0.16, 0.32, bearing + w_b) * (1.0 - smoothstep(0.68, 0.96, bearing + w_b))
-            in_right_y = 1.0 - smoothstep(11.6, 14.4, yj + 0.45 * w_y)
-            clump_r = 0.50 + 0.50 * sin(xj * 0.88 + yj * 0.62) * cos(xj * 0.46 - yj * 0.74)
+            # Continuous organic storm-shadowed golden-straw tufts sweeping across bottom-right edge (X=62..100%, y=9..15.2m)
+            # eliminating any X=68% cutoff while keeping open dark pasture behind them (Y=7..15%)!
+            in_right_x = smoothstep(0.14, 0.34, bearing + w_b) * (1.0 - smoothstep(1.08, 1.26, bearing + w_b))
+            in_right_y = 1.0 - smoothstep(12.2, 15.2, yj + 0.55 * w_y)
+            clump_r = 0.54 + 0.46 * sin(xj * 1.05 + yj * 0.72) * cos(xj * 0.58 - yj * 0.84)
             right_rho = in_right_x * in_right_y * max(0.0, clump_r)
 
-            if hero_rho > 0.08 and rand.random() < min(1.0, (hero_rho ** 0.72) * 1.45):
-                # WILDLY UNEVEN, RAGGED organic wheat crest (NO flat rectangular box top!):
-                # peaks & dips vary dramatically clump-to-clump while naturally staying well below horizon!
-                h_wave = (0.58 + 0.34 * sin(xj * 0.92 - yj * 0.58 + 0.7)
-                          + 0.26 * sin(xj * 2.15 + yj * 1.45)
-                          + 0.18 * cos(xj * 3.4 - yj * 2.2))
-                dist_tap = 1.0 - 0.36 * smoothstep(14.5, 21.0, yj)
-                sz_raw = uniform(0.56, 1.24) * (0.55 + 0.55 * hero_rho) * max(0.42, h_wave) * dist_tap
+            if hero_rho > 0.08 and rand.random() < min(1.0, (hero_rho ** 0.72) * 1.28):
+                left_peak = 1.20 - 0.28 * smoothstep(-0.14, 0.06, bearing) + 0.18 * smoothstep(0.08, 0.22, bearing) * (1.0 - smoothstep(0.22, 0.38, bearing))
+                h_wave = (0.56 + 0.38 * sin(xj * 1.05 - yj * 0.62 + 0.7)
+                          + 0.30 * sin(xj * 2.35 + yj * 1.55)
+                          + 0.22 * cos(xj * 3.8 - yj * 2.4))
+                dist_tap = 1.0 - 0.34 * smoothstep(14.5, 20.5, yj)
+                sz_raw = uniform(0.58, 1.32) * left_peak * (0.55 + 0.55 * hero_rho) * max(0.38, h_wave) * dist_tap
                 z_g = turf(dj, tj)
-                # Generous safety ceiling only blocks extreme outliers from touching horizon (never flat-chops normal stalks!)
-                sz_cap = max(0.40, (1.65 - 0.044 * yj - z_g) / 1.18)
+                sz_cap = max(0.42, (1.65 - 0.044 * yj - z_g) / 1.18)
                 sz = min(sz_raw, sz_cap)
-                sc = uniform(0.76, 1.08)
-                entry = rand.choice(mix_bank if (hero_rho < 0.34 and rand.random() < 0.58) else rye_bank)
+                sc = uniform(0.74, 1.05)
+                entry = rand.choice(mix_bank if (hero_rho < 0.34 and rand.random() < 0.55) else rye_bank)
                 place_patch('rye', entry, dj, tj, sc, sc, sz, uniform(-pi, pi), animate=True)
-            elif right_rho > 0.16 and rand.random() < right_rho * 0.62:
-                # Sparse broken straw wisps on bottom-right edge (40% open dark storm meadow shows right through!)
-                sz = uniform(0.45, 0.85) * (0.62 + 0.45 * right_rho) * (1.0 - 0.42 * smoothstep(0.50, 0.90, bearing))
-                sc = uniform(0.74, 1.02)
+            elif right_rho > 0.14 and rand.random() < min(0.92, right_rho * 1.05):
+                # Natural undulating golden-straw tufts in storm shadow all the way to X=100%!
+                r_wave = 0.60 + 0.38 * sin(xj * 1.35 - yj * 0.85) + 0.22 * cos(xj * 2.8 + yj * 1.6)
+                sz = uniform(0.48, 0.88) * max(0.40, r_wave) * (0.66 + 0.42 * right_rho) * (1.0 - 0.24 * smoothstep(0.55, 1.05, bearing))
+                sc = uniform(0.76, 1.06)
                 place_patch('wisp', rand.choice(wisp_bank), dj, tj, sc, sc, sz, uniform(-pi, pi), animate=True)
-        y_cur += 0.78
+        y_cur += 0.86
 
-    # 5D. Continuous seamless chaotic meadow turf (y = 8.5..64 m) with ZERO bald corner gaps!
-    for y_i in range(9, 66, 2):
+    # 5D. Smooth continuous low meadow turf (y = 9.5..62 m) with natural pasture texture (no golf-course flatness!).
+    for y_i in range(10, 64, 2):
         x_lo = -0.35 * y_i
-        x_hi = 1.12 * y_i
-        step = 1.55 if y_i < 24 else 2.25
+        x_hi = 1.14 * y_i
+        step = 1.65 if y_i < 24 else 2.35
         x_cur = x_lo
         while x_cur <= x_hi:
             xj = x_cur + uniform(-0.62, 0.62)
@@ -1089,14 +1088,13 @@ def build(s, obj, material, shape, rod, cable, rand):
             if dj < 2.6:
                 continue
             bearing = xj / max(yj, 1.0)
-            if yj < 17.5 and -0.25 < bearing < 0.18:
+            if yj < 17.0 and -0.25 < bearing < 0.20:
                 continue
-            if rand.random() < smoothstep(42.0, 66.0, yj):
+            if rand.random() < smoothstep(46.0, 64.0, yj) * 0.85:
                 continue
-            sc = uniform(1.15, 1.65) * (1.0 + 0.45 * smoothstep(22.0, 56.0, yj))
-            sz = uniform(0.68, 1.25) * (0.85 + 0.28 * sin(xj * 0.25 + yj * 0.22))
-            entry = rand.choice(mowed_bank if (yj < 20.0 and bearing > 0.30 and rand.random() < 0.50) else far_bank)
-            place_patch('meadow', entry, dj, tj, sc, sc, sz, uniform(-pi, pi), animate=(yj < 22.0))
+            sc = uniform(1.25, 1.78) * (1.0 + 0.50 * smoothstep(22.0, 56.0, yj))
+            sz = uniform(0.58, 1.02) * (1.0 - 0.48 * smoothstep(28.0, 62.0, yj))
+            place_patch('meadow', rand.choice(far_bank), dj, tj, sc, sc, sz, uniform(-pi, pi), animate=(yj < 20.0))
 
     # 5E. Seamless distant meadow clumps (y = 58..155 m) blending invisibly into velvety pasture mesh.
     for y_i in range(58, 158, 7):

@@ -1,8 +1,8 @@
-# StormEye V2 — Photorealistic Rotating Mothership Supercell (V26)
+# StormEye V2 — Photorealistic Rotating Mothership Supercell (V27)
 
-Procedural volumetric supercell VFX pipeline built with pure Python/NumPy/CuPy OpenVDB field generation and Blender 5.3 Cycles (`OPTIX`, `AgX`), capturing a rotating Great Plains mothership supercell from a 1.65 m roadside perspective with physical cloud-shadow gobo lighting, co-rotating GPU micro-relief, hyperfocal DOF, aerial perspective, and 32-bit linear optical compositing.
+Procedural volumetric supercell VFX pipeline built with pure Python/NumPy/CuPy OpenVDB field generation and Blender 5.3 Cycles (`OPTIX`, `AgX`), capturing a rotating Great Plains mothership supercell from a 1.65 m roadside perspective with silky laminar supercell sculpting, misty boiling anvil sky, physical cloud-shadow gobo lighting, co-rotating GPU micro-relief, hyperfocal DOF, aerial perspective, and 32-bit linear optical compositing.
 
-![V26 1920x1080 Frame 1](preview/v26_frame0001.jpg)
+![V27 1920x1080 Frame 1](preview/v27_frame0001.jpg)
 
 ## Project Structure
 

@@ -537,9 +537,9 @@ def _eval_points(ox, oy, oz, layer: int, t: float, dx: float, steps: int,
             turn = S(0.52, 1.24, theta) * front
             wing = S(0.32, 0.96, theta) * S(1.48, 1.04, theta)
 
-            center = f32(2.56) + f32(0.14) * west_lift - f32(0.06) * sweep
+            center = f32(2.56) + f32(0.08) * west_lift - f32(0.04) * sweep
             span_lo = f32(0.90) + f32(0.05) * west_lift - f32(0.10) * sweep - f32(0.04) * turn
-            span_hi = f32(1.10) + f32(0.10) * west_lift
+            span_hi = f32(1.06) + f32(0.05) * west_lift
             up_w = S(center - f32(0.35), center + f32(0.55), oy)
             up_h = S(center - f32(0.35), center + f32(0.55), h)
             span = span_lo + (span_hi - span_lo) * up_w
@@ -578,18 +578,18 @@ def _eval_points(ox, oy, oz, layer: int, t: float, dx: float, steps: int,
                       + f32(0.025) * ridge(a - f32(0.18), 0.14))
                      * (one - S(0.46, 0.78, theta) * front))
 
-            # V25c. Open, downward-sweeping asymmetric C-hook crescent on far right (matches REF 1:1):
-            # outer dark spiral ribbon sweeps outward to ~X=92% and curls downward into the rain mist,
-            # while the ragged lower shelf drops down-right inside it with a dark undercut hollow (zero oval cap).
+            # V27c. Single sweeping wispy right crescent (eliminates double rubber rings!):
+            # lower lip tapers sleekly inside the giant bowl by X~84%, while the sweeping outer crescent
+            # rises cleanly to V=50-58% and feathers organically into the dark right storm mist.
             east_swell = S(f32(0.22), f32(0.80), theta) * S(f32(1.56), f32(1.12), theta) * front
             # Stationary organic asymmetry along theta breaks geometric compass-arc perfection with 0 frame breathing.
-            asym_r = f32(0.14) * xp.sin(f32(5.4) * theta + f32(0.9)) + f32(0.08) * xp.cos(f32(9.2) * theta - f32(0.4))
-            u_spiral = u - (f32(3.18) - f32(1.18) * S(f32(0.34), f32(1.18), theta) * front + f32(0.14) * asym_r)
-            east_outer_arm = ridge(u_spiral, f32(0.42)) * S(f32(1.25), f32(1.85), u) * S(f32(4.05), f32(3.15), u)
-            east_lower_step = ridge(u - f32(1.76), f32(0.34)) * S(f32(0.28), f32(0.68), theta) * S(f32(1.02), f32(0.78), theta) * front
+            asym_r = f32(0.12) * xp.sin(f32(5.4) * theta + f32(0.9)) + f32(0.07) * xp.cos(f32(9.2) * theta - f32(0.4))
+            u_spiral = u - (f32(3.22) - f32(0.86) * S(f32(0.34), f32(1.16), theta) * front + f32(0.12) * asym_r)
+            east_outer_arm = ridge(u_spiral, f32(0.58)) * S(f32(1.30), f32(1.90), u) * S(f32(4.15), f32(3.25), u)
+            east_lower_step = ridge(u - f32(1.78), f32(0.32)) * S(f32(0.24), f32(0.54), theta) * S(f32(0.78), f32(0.56), theta) * front
             waist_merge = S(0.82, 1.18, theta) * front
-            # Tuck lower-right shelf smoothly behind outer descending crescent without pinching bottom upward.
-            east_tuck = S(f32(0.62), f32(1.06), theta) * S(f32(2.15), f32(1.35), u) * front
+            # Tuck lower-right shelf smoothly INSIDE the outer sweeping crescent (eliminates stacked double hotdog lip!).
+            east_tuck = S(f32(0.44), f32(0.96), theta) * S(f32(2.15), f32(1.32), u) * front
 
             shoulder_trim = f32(0.08) * ridge(theta + f32(0.18), f32(0.18))
             radius = (f32(R - 0.12)
@@ -599,8 +599,8 @@ def _eval_points(ox, oy, oz, layer: int, t: float, dx: float, steps: int,
                       + (f32(0.28) * west_lift - shoulder_trim) * S(f32(2.25), f32(3.55), u)
                       - f32(0.18) * S(f32(3.85), f32(4.70), u) * (one - f32(0.60) * west_lift)
                       + east_swell * ((f32(1.68) + asym_r) * east_outer_arm)
-                      + f32(0.38) * east_lower_step
-                      - f32(0.52) * east_tuck
+                      + f32(0.08) * east_lower_step
+                      - f32(0.74) * east_tuck
                       - f32(0.72) * S(f32(1.18), f32(1.62), theta) * front
                       - f32(0.82) * back)
             # Soft safety ceiling keeps sweeping right spiral crescent strictly inside R+1.38 (zero R+1.43 clip).
@@ -644,8 +644,8 @@ def _eval_points(ox, oy, oz, layer: int, t: float, dx: float, steps: int,
                           - f32(0.08) * S(0.16, 0.44, theta) * S(0.76, 0.46, theta)
                           - f32(0.055) * (one - f32(0.70) * arch_w) * S(0.72, -0.25, theta) * front * (macro_w + f32(0.55) * drift_w)
                           - f32(0.065) * west_lip
-                          - f32(0.22) * S(f32(0.36), f32(0.88), theta) * S(f32(1.28), f32(0.96), theta) * front
-                          + f32(0.11) * ridge(theta - f32(0.52), f32(0.09)) * front
+                          - f32(0.15) * S(f32(0.36), f32(0.88), theta) * S(f32(1.28), f32(0.96), theta) * front
+                          + f32(0.06) * ridge(theta - f32(0.52), f32(0.09)) * front
                           + overhang
                           - f32(0.16) * inner_ring1 - f32(0.16) * inner_ring2
                           + f32(0.75) * back)
@@ -685,11 +685,10 @@ def _eval_points(ox, oy, oz, layer: int, t: float, dx: float, steps: int,
                 in_hang[ii] = it * (one - f32(0.75) * arch_w[ii]) * (f32(0.16) * im + f32(0.36) * ib + f32(0.14) * ifray)
                 in_wisp[ii] = it * (f32(0.55) * ib + f32(0.45) * ifray)
 
-            # 5. PASS A (smooth tapered gate): crisp combed cumulus overhang teeth at X=30-62%
-            #    plus delicate torn wispy feathering under the stepped lower-right hook (breaks geometric smoothness).
+            # 5. PASS A (smooth tapered gate): organic cumulus pillows along center shelf X=30-62%
+            #    tapering sleekly rightward (eliminates awkward X=66-76% claw chunk!).
             arch_keep = one - f32(0.80) * arch_w
-            puff_env = (f32(0.08) + f32(0.92) * S(f32(-0.06), f32(0.08), theta) * S(f32(0.56), f32(0.24), theta)
-                        + f32(0.22) * S(f32(0.52), f32(0.78), theta) * S(f32(1.06), f32(0.84), theta)) * front
+            puff_env = (f32(0.06) + f32(0.94) * S(f32(-0.08), f32(0.08), theta) * S(f32(0.54), f32(0.22), theta)) * front
             wisp_env = (f32(0.24) + f32(0.76) * S(0.92, 0.24, theta)) * front
             edge = S(f32(2.14), f32(1.58), u) * S(f32(R) - f32(1.45), f32(R) - f32(0.35), r) * wisp_env
             lip_cand = ((edge > f32(0.01)) & (side_pre > f32(-0.95)) & (under_pre > f32(-0.75))
@@ -738,9 +737,9 @@ def _eval_points(ox, oy, oz, layer: int, t: float, dx: float, steps: int,
                                    + f32(0.54) * xp.maximum(f32(0.0), -billow_fine)
                                    + f32(0.12) * S(f32(-0.10), f32(-0.68), fray))
                 claw = S(f32(0.04), f32(0.56), billow + f32(0.34) * fray + f32(0.16) * cm)
-                tuft[idx_lip] = ec * ak * (pe * (f32(0.16) * cm + f32(0.54) * lobe_shape) + we * f32(0.32) * fray)
+                tuft[idx_lip] = ec * ak * (pe * (f32(0.20) * cm + f32(0.72) * lobe_shape) + we * f32(0.28) * fray)
                 hang[idx_lip] = ak * (f32(0.20) + f32(0.80) * ec) * (
-                    pe * (f32(0.14) * cm + f32(0.35) * lobe_shape + f32(0.21) * claw) + we * f32(0.25) * fray)
+                    pe * (f32(0.18) * cm + f32(0.52) * lobe_shape + f32(0.06) * claw) + we * f32(0.22) * fray)
                 crev[idx_lip] = ec * ak * pe * cleft
                 wisp[idx_lip] = we * (f32(0.54) * fray + f32(0.46) * billow)
                 c_mac[idx_lip] = cm
@@ -773,8 +772,8 @@ def _eval_points(ox, oy, oz, layer: int, t: float, dx: float, steps: int,
                         dx * 1.45, xp, octaves=2,
                     ) - f32(0.16))
 
-            floor = floor_base - arch_keep * f32(0.14) * tuft - f32(0.28) * hang + f32(0.15) * crev - f32(0.18) * in_hang
-            side = side_pre + f32(0.38) * tuft - f32(0.28) * crev
+            floor = floor_base - arch_keep * f32(0.16) * tuft - f32(0.30) * hang + f32(0.22) * crev - f32(0.18) * in_hang
+            side = side_pre + f32(0.42) * tuft - f32(0.36) * crev
             under = (u - floor) * span
 
             # V17. Sample only the outer shell. Taper every candidate boundary
@@ -793,48 +792,47 @@ def _eval_points(ox, oy, oz, layer: int, t: float, dx: float, steps: int,
                 az = (a[si] - f32(0.105) * (h[si] - f32(2.5))
                       + f32(0.032) * macro_w[si] + f32(0.018) * drift_w[si])
                 sin_az, cos_az = xp.sin(az), xp.cos(az)
-                # V23b: Crisp, long, wind-sheared laminar cloud strata & silky micro-wisps (zero airbrushed blur,
-                # zero chunky cauliflower smoke lumps — authentic high-speed supercell airflow texture).
-                qb = f32(11.0) + f32(0.95) * dr
-                qf = f32(3.85) + f32(0.46) * dr
+                # V27b: Monumental silky laminar airflow — broad soft atmospheric tiers (ZERO 12-rib accordion lines!).
+                qb = f32(10.0) + f32(0.85) * dr
+                qf = f32(3.25) + f32(0.38) * dr
                 dx_b = f32(dx) * f32(1.95)
-                dx_f = f32(dx) * f32(4.40)
+                dx_f = f32(dx) * f32(3.80)
                 bubbles = _billow_worley(
                     qb * sin_az + sx,
-                    f32(1.85) * h[si] + f32(0.55) * dr + f32(0.24) * macro_w[si] + sy,
+                    f32(1.65) * h[si] + f32(0.50) * dr + f32(0.22) * macro_w[si] + sy,
                     qb * cos_az + sz, dx_b, xp, octaves=2,
                 ) - f32(0.16)
                 fibers = _details(
-                    qf * sin_az + sx + f32(0.26) * macro_w[si],
-                    f32(4.55) * h[si] + f32(0.65) * dr + f32(0.32) * macro_w[si] + sy,
-                    qf * cos_az + sz - f32(0.22) * drift_w[si], dx_f, xp, max_octaves=3,
+                    qf * sin_az + sx + f32(0.24) * macro_w[si],
+                    f32(2.65) * h[si] + f32(0.55) * dr + f32(0.28) * macro_w[si] + sy,
+                    qf * cos_az + sz - f32(0.20) * drift_w[si], dx_f, xp, max_octaves=3,
                 )
-                # Fine wind-stretched silky laminar ledges (long horizontally, softly undulating, crisp vertically).
-                shear_r = f32(7.6) + f32(0.75) * dr
+                # Broad silky laminar veil (gently undulating, never sharp thin horizontal scratches).
+                shear_r = f32(6.4) + f32(0.65) * dr
                 filaments = _details(
-                    shear_r * sin_az + f32(0.30) * fibers + f32(0.28) * macro_w[si] + sz,
-                    f32(5.40) * h[si] + f32(1.05) * dr + f32(0.34) * drift_w[si] + sx,
-                    shear_r * cos_az + sy, f32(dx) * f32(5.6), xp, max_octaves=3,
+                    shear_r * sin_az + f32(0.26) * fibers + f32(0.24) * macro_w[si] + sz,
+                    f32(3.05) * h[si] + f32(0.85) * dr + f32(0.30) * drift_w[si] + sx,
+                    shear_r * cos_az + sy, f32(dx) * f32(4.4), xp, max_octaves=3,
                 )
                 patch = S(f32(-0.30), f32(0.55), patch_w[si] + f32(0.50) * drift_w[si])
                 sheet = (S(f32(-0.14), f32(0.16), fibers) - S(f32(0.16), f32(0.48), fibers))
                 cleft = xp.maximum(f32(0.0), -bubbles - f32(0.06))
                 recess = S(f32(-0.04), f32(-0.40), fibers)
-                delta_mid = (f32(0.028) * streak_d[si] + f32(0.008) * bubbles + f32(0.042) * fibers
-                             + patch * (f32(0.028) * sheet - f32(0.022) * recess))
-                delta_crown = (f32(0.048) * crown_puff[si] + f32(0.032) * bubbles
-                               + f32(0.038) * fibers - f32(0.020) * cleft)
+                delta_mid = (f32(0.016) * streak_d[si] + f32(0.006) * bubbles + f32(0.018) * fibers
+                             + patch * (f32(0.014) * sheet - f32(0.010) * recess))
+                delta_crown = (f32(0.044) * crown_puff[si] + f32(0.024) * bubbles
+                               + f32(0.024) * fibers - f32(0.014) * cleft)
                 limb_safe = one - S(f32(0.66), f32(0.90), theta[si]) * front[si]
                 detail_keep = (f32(0.35) + f32(0.65) * east_calm[si]) * (f32(0.20) + f32(0.80) * limb_safe)
-                ledges = xp.tanh(f32(1.30) * filaments + f32(0.55) * fibers)
+                ledges = xp.tanh(f32(1.10) * filaments + f32(0.45) * fibers)
                 tex_lim = f32(0.56) + f32(0.44) * limb_safe
                 shell_detail[si] = shell * tex_lim * (f32(0.58) + f32(0.42) * east_calm[si]) * ledges
                 tangent = S(f32(0.22), f32(0.42), theta[si]) * front[si] * S(f32(3.10), f32(3.50), u[si])
-                side[si] += (shell_detail[si] * limb_safe * (one - tangent) * (one - f32(0.20) * mid_band[si])
-                             * (f32(0.022) + f32(0.016) * patch))
+                side[si] += (shell_detail[si] * limb_safe * (one - tangent) * (one - f32(0.55) * mid_band[si])
+                             * (f32(0.011) + f32(0.008) * patch))
                 side[si] += shell * detail_keep * (
-                    mid_band[si] * xp.clip(delta_mid, f32(-0.062), f32(0.062))
-                    + crown_zone[si] * (one - f32(0.58) * tangent) * xp.clip(delta_crown, f32(-0.066), f32(0.066)))
+                    mid_band[si] * xp.clip(delta_mid, f32(-0.038), f32(0.038))
+                    + crown_zone[si] * (one - f32(0.58) * tangent) * xp.clip(delta_crown, f32(-0.044), f32(0.044)))
 
             # Crisp stepped right spiral lip (removed heavy +0.165 geometric fillet that rounded right end into a circle).
             r_round = f32(0.052) + f32(0.058) * (one - edge) + f32(0.048) * S(0.45, 0.85, theta) * front
@@ -855,16 +853,16 @@ def _eval_points(ox, oy, oz, layer: int, t: float, dx: float, steps: int,
             mid_soft = S(1.92, 2.36, u) * S(3.52, 2.92, u)
             right_feather = S(0.28, 0.78, theta) * front
 
-            # Soft wispy dissolution along the outermost right spiral arm & tauter silk upper crown (V26).
-            right_mist = S(f32(0.56), f32(1.04), theta) * front * S(f32(1.45), f32(2.55), u)
-            upper_r_blend = S(f32(0.22), f32(0.84), theta) * front
+            # Soft wispy dissolution along the outermost right spiral arm & tauter silk upper crown (V27c).
+            right_mist = S(f32(0.52), f32(1.02), theta) * front * S(f32(1.40), f32(2.65), u)
+            upper_r_blend = S(f32(0.32), f32(0.86), theta) * front
             width = (f32(0.036)
                      + edge * (f32(0.014) + f32(0.012) * S(f32(-0.2), f32(0.75), xp.abs(wisp)) + f32(0.026) * right_feather)
                      + in_env * f32(0.030)
                      + mid_soft * (f32(0.014) + f32(0.014) * moisture)
                      + f32(0.036) * wing * S(f32(1.85), f32(2.55), u)
-                     + f32(0.045) * east_tuck
-                     + f32(0.230) * right_mist * (f32(0.50) + f32(0.50) * moisture)
+                     + f32(0.065) * east_tuck
+                     + f32(0.340) * right_mist * (f32(0.50) + f32(0.50) * moisture)
                      + (f32(0.185) + f32(0.045) * west_lift + f32(0.130) * upper_r_blend) * haze * (one - f32(0.12) * wing))
             width = xp.maximum(width, f32(1.5) * f32(dx))
             base = S(-width, width, wall)
@@ -877,15 +875,15 @@ def _eval_points(ox, oy, oz, layer: int, t: float, dx: float, steps: int,
             fade_lin = S(fade_top, fade_bot, u_top)
             fade = fade_lin * (f32(0.55) + f32(0.45) * fade_lin)
             tex_keep = f32(0.58) + f32(0.42) * east_calm
-            # Crisp dark-slate spiral ribbon with organic wispy feathering (zero oval rim, rock-solid 144f silhouette).
+            # Wispy smoky dissolution along outer right crescent (melts organically into dark storm mist, rock-solid 144f).
             rim_lock = one - f32(0.75) * S(f32(0.84), f32(1.06), theta) * front
-            right_erode = one - f32(0.46) * right_mist * rim_lock * S(f32(0.36), f32(-0.44), shell_detail + f32(0.50) * streak_d + f32(0.40) * macro_w)
-            right_tip_fade = one - f32(0.36) * S(f32(0.84), f32(1.24), theta) * front
+            right_erode = one - f32(0.50) * right_mist * rim_lock * S(f32(0.36), f32(-0.44), shell_detail + f32(0.50) * streak_d + f32(0.40) * macro_w)
+            right_tip_fade = one - f32(0.48) * S(f32(0.70), f32(1.18), theta) * front
             vapor = (f32(0.85) + tex_keep * (f32(0.07) * macro_w
-                     + f32(0.09) * streak_d * S(1.75, 2.30, u)
-                     + f32(0.07) * crown_puff * S(2.40, 3.25, u)
-                     + f32(0.36) * tuft + f32(0.20) * wisp)
-                     + f32(0.24) * in_wisp + f32(0.24) * shell_detail) * right_erode * right_tip_fade
+                     + f32(0.06) * streak_d * S(1.75, 2.30, u)
+                     + f32(0.06) * crown_puff * S(2.40, 3.25, u)
+                     + f32(0.34) * tuft + f32(0.18) * wisp)
+                     + f32(0.24) * in_wisp + f32(0.10) * shell_detail) * right_erode * right_tip_fade
             d = base * fade * vapor
 
             # 8. Soft attached cumulus fractus wisps feathering off the lip, inner underside, & outer right spiral tail.
@@ -1040,7 +1038,7 @@ def _eval_points(ox, oy, oz, layer: int, t: float, dx: float, steps: int,
             crag = one - xp.abs(_gust(f32(3.8) * tx + f32(0.45) * fray + f32(0.32) * lobes_fine,
                                      f32(2.8) * ty, f32(3.6) * tz, xp))
             crag_ridge = S(f32(0.48), f32(0.95), crag) - f32(0.50)
-            texture = f32(0.42) * macro + f32(0.56) * (lobes - f32(0.10)) + f32(0.76) * fray + f32(0.58) * lobes_fine
+            texture = f32(0.46) * macro + f32(0.46) * (lobes - f32(0.10)) + f32(0.68) * fray + f32(0.26) * lobes_fine
 
             # Two crisp fractured backlit cloud rifts carved cleanly through deck, curtain & collar.
             x = X + f32(0.052) * texture + f32(0.026) * slz + f32(0.022) * fray
@@ -1078,51 +1076,51 @@ def _eval_points(ox, oy, oz, layer: int, t: float, dx: float, steps: int,
             bank_lift = flanks * behind * (one - rift_mask)
             center -= bank_lift * (f32(0.34) + f32(0.16) * crag_ridge + f32(0.14) * fray)
             thick = f32(0.84) + f32(0.48) * left + f32(0.42) * right + f32(0.95) * texture - rift
-            belly = (f32(0.62) * lobes + f32(0.82) * fray + f32(1.02) * lobes_fine
-                     + f32(0.42) * (crag - f32(0.55)) + f32(0.26) * crag_ridge) * (one - f32(0.84) * rift_mask)
+            belly = (f32(0.48) * lobes + f32(0.64) * fray + f32(0.44) * lobes_fine
+                     + f32(0.28) * (crag - f32(0.55)) + f32(0.14) * crag_ridge) * (one - f32(0.84) * rift_mask)
             profile = thick - xp.abs(h - center) + belly * S(0.35, -0.45, h - center)
-            teeth = (f32(0.32) * (lobes - f32(0.14)) + f32(0.44) * fray + f32(0.86) * lobes_fine
-                     + f32(0.36) * crag_ridge) * (one - f32(0.84) * rift_mask)
+            teeth = (f32(0.24) * (lobes - f32(0.14)) + f32(0.34) * fray + f32(0.36) * lobes_fine
+                     + f32(0.18) * crag_ridge) * (one - f32(0.84) * rift_mask)
             pockets = S(f32(0.06), f32(-0.52),
                         f32(0.42) * macro + f32(0.55) * (lobes - f32(0.12))
                         + f32(0.52) * fray + f32(0.42) * (crag - f32(0.58)))
             channels = (S(f32(0.02), f32(0.16), X) * S(f32(0.84), f32(0.68), X)
                         * S(f32(0.12), f32(-0.34), lobes_fine + f32(0.24) * macro - f32(0.34) * fray))
-            profile += teeth - f32(0.18) * pockets * (one - f32(0.65) * right) - f32(0.16) * channels
-            deck_width = max(f32(0.16), f32(2.15) * f32(dx))
+            profile += teeth - f32(0.12) * pockets * (one - f32(0.72) * right) - f32(0.10) * channels
+            deck_width = max(f32(0.22), f32(2.40) * f32(dx))
             deck = S(-deck_width, deck_width, profile) * (f32(0.52) + f32(0.22) * left + f32(0.26) * right)
-            # V24: Soft fine-grained boiling cumulonimbus ceiling (zero curved black pockets in top-right!).
+            # V27b: Misty atmospheric cumulonimbus ceiling (soft left overcast + zero Worley popcorn cells!).
             deck *= S(f32(4.05), f32(5.05), oy + f32(0.22) * macro + f32(0.22) * belly) * S(f32(3.95), f32(4.65), oy)
-            deck *= xp.maximum(f32(0.22), one + f32(0.56) * texture + f32(0.30) * (crag - f32(0.55)))
-            deck *= one - (f32(0.22) + f32(0.04) * left) * pockets * (one - f32(0.68) * right)
-            deck *= one - f32(0.18) * channels
+            deck *= xp.maximum(f32(0.28), one + f32(0.44) * texture + f32(0.18) * (crag - f32(0.55)))
+            deck *= one - (f32(0.12) + f32(0.02) * left) * pockets * (one - f32(0.75) * right)
+            deck *= one - f32(0.10) * channels
 
-            # V24: Diffuse vertical/feathery brooding storm curtain on top-right (zero curved tiger-stripes).
+            # V27b: Broad, brooding vertical/feathery storm towers on top-right (zero curly worms!).
             twist = f32(0.02) * rise
             ax = px - axis
             vx = ax * xp.cos(twist) - pz * xp.sin(twist) + f32(0.18) * slx
             vz = pz * xp.cos(twist) + ax * xp.sin(twist) + f32(0.16) * slz
-            veil = _gust(f32(1.25) * vx, f32(0.72) * ty, f32(1.15) * vz, xp)
-            flutes = _details(f32(2.85) * vx + f32(0.20) * veil, f32(1.45) * ty,
-                              f32(2.65) * vz, f32(dx) * f32(2.80), xp, max_octaves=3)
-            up_billow = f32(0.45) * (lobes - f32(0.12)) + f32(0.95) * lobes_fine + f32(0.45) * fray
+            veil = _gust(f32(1.15) * vx, f32(0.65) * ty, f32(1.05) * vz, xp)
+            flutes = _details(f32(2.35) * vx + f32(0.20) * veil, f32(1.25) * ty,
+                              f32(2.15) * vz, f32(dx) * f32(2.60), xp, max_octaves=3)
+            up_billow = f32(0.42) * (lobes - f32(0.12)) + f32(0.42) * lobes_fine + f32(0.50) * fray
             da = (angle - f32(1.04) + f32(0.05) * rise) / (f32(0.78) + f32(0.30) * rise)
             dr = (orbit - f32(R + 0.55) + f32(0.70) * rise) / (f32(2.75) + f32(1.15) * rise)
-            ribs = S(-0.62, 0.62, flutes + f32(0.28) * veil + f32(0.78) * up_billow) - f32(0.50)
+            ribs = S(-0.62, 0.62, flutes + f32(0.28) * veil + f32(0.62) * up_billow) - f32(0.50)
             chasm_col = xp.exp(-((x - f32(0.80) - f32(0.02) * v_w + f32(0.018) * veil) / f32(0.125)) ** 2) * S(f32(0.62), f32(0.82), V)
             diag_t = (x - f32(0.92) + f32(0.020) * flutes + f32(0.018) * crag_ridge) / f32(0.20)
             tower_b = xp.exp(-diag_t * diag_t) * S(f32(0.52), f32(0.72), V)
             arc = (one - xp.sqrt(da * da + dr * dr) + f32(0.18) * veil + f32(0.10) * ribs
-                   + f32(0.44) * up_billow + f32(0.14) * tower_b + f32(0.16) * chasm_col - f32(1.85) * e_mask)
-            arc += f32(0.36) * teeth - f32(0.06) * pockets
+                   + f32(0.38) * up_billow + f32(0.14) * tower_b + f32(0.16) * chasm_col - f32(1.85) * e_mask)
+            arc += f32(0.28) * teeth - f32(0.05) * pockets
             dv_c = xp.maximum(v_w, f32(-0.14))
             fold = x - f32(0.06) * dv_c + f32(0.028) * veil + f32(0.022) * flutes
             bank_edge = S(f32(0.64), f32(0.84), fold)
             belly_clear = one - S(5.25, 4.45, oy) * S(0.94, 0.72, angle) * S(3.5, 6.8, oz)
             curtain = S(f32(-0.56), f32(0.56), arc) * bank_edge * S(f32(2.55), f32(3.65), oy + f32(0.20) * ribs) * belly_clear
-            curtain *= xp.maximum(f32(0.0), f32(0.58) + f32(0.16) * chasm_col + f32(0.12) * tower_b + f32(0.14) * veil + f32(0.10) * ribs + f32(0.44) * up_billow)
-            curtain *= (one - f32(0.12) * pockets * rise) * (one - f32(0.88) * e_mask)
-            curtain *= one + tower_b * (f32(0.20) * crag_ridge + f32(0.32) * lobes_fine)
+            curtain *= xp.maximum(f32(0.0), f32(0.58) + f32(0.16) * chasm_col + f32(0.12) * tower_b + f32(0.14) * veil + f32(0.10) * ribs + f32(0.38) * up_billow)
+            curtain *= (one - f32(0.10) * pockets * rise) * (one - f32(0.88) * e_mask)
+            curtain *= one + tower_b * (f32(0.12) * crag_ridge + f32(0.16) * lobes_fine)
 
             # Swirling dark-slate storm mist descends over upper-right shoulder & absorbs the sweeping crescent hook.
             wrap = (S(f32(0.54), f32(0.92), angle) * S(f32(1.58), f32(1.22), angle)
