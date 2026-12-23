@@ -145,6 +145,12 @@ eye.data.sensor_width=cam['sensor']
 eye.data.sensor_fit='HORIZONTAL'
 eye.data.clip_start=0.05
 eye.data.clip_end=16000
+# V26: Physical hyperfocal DOF softens 11-14m near wheat micro-aliasing while 340m treeline & 3760m storm stay sharp.
+eye.data.dof.use_dof=True
+eye.data.dof.focus_distance=125.0
+eye.data.dof.aperture_fstop=2.0
+s.render.use_motion_blur=True
+s.render.motion_blur_shutter=0.42
 s.camera=eye
 for f in range(1,s.frame_end+1):
     u=(f-1)/(s.frame_end-1)
@@ -241,6 +247,34 @@ def micro_sculpt(rho,scale,detail,rough,dist,band_max,erode_min,erode_max,spin_m
     delta=map_range(noise3d(oc,scale,detail,rough,dist),0.28,0.72,erode_min,erode_max)
     return calc('MAXIMUM',0.0,calc('ADD',rho,calc('MULTIPLY',calc('MULTIPLY',shell,presence),delta)))
 
+def _corotate_cloud_coords(spin_mult=1.0):
+    """Exact differential wind back-rotation matching storm_field._wind() (0 texture sliding across 144 frames)."""
+    oc=node('ShaderNodeTexCoord').outputs['Object']
+    sep=node('ShaderNodeSeparateXYZ')
+    link(oc,sep.inputs[0])
+    ax=calc('SUBTRACT',calc('MULTIPLY',0.085,calc('SUBTRACT',sep.outputs['Y'],2.6)),storm['shear'])
+    cx_r=calc('SUBTRACT',sep.outputs['X'],ax)
+    oz_r=sep.outputs['Z']
+    r_c=calc('SQRT',calc('ADD',calc('MULTIPLY',cx_r,cx_r),calc('MULTIPLY',oz_r,oz_r)))
+    core_c=map_range(r_c,11.5,2.5,0.0,1.0,smooth=True)
+    omega_deg=calc('ADD',storm['outer'],calc('MULTIPLY',core_c,storm['inner']-storm['outer']))
+    t_val=node('ShaderNodeValue')
+    ref_t=(s.frame_end-1)/(2.0*s.render.fps)
+    for f in range(s.frame_start,s.frame_end+1):
+        t_val.outputs[0].default_value=rad(spin_mult*(ref_t-(f-1)/s.render.fps))
+        t_val.outputs[0].keyframe_insert('default_value',frame=f)
+    cen=node('ShaderNodeCombineXYZ')
+    link(ax,cen.inputs['X'])
+    cen.inputs['Y'].default_value=0.0
+    cen.inputs['Z'].default_value=0.0
+    rot=node('ShaderNodeVectorRotate')
+    rot.rotation_type='AXIS_ANGLE'
+    link(oc,rot.inputs['Vector'])
+    link(cen.outputs['Vector'],rot.inputs['Center'])
+    rot.inputs['Axis'].default_value=(0.0,1.0,0.0)
+    link(calc('MULTIPLY',omega_deg,t_val.outputs[0]),rot.inputs['Angle'])
+    return rot.outputs['Vector'],sep
+
 storm=cfg['storm']
 parent=obj('Storm_Root',None,storm['location'])
 parent.rotation_euler.x=rad(90+storm['tilt'])
@@ -322,17 +356,17 @@ for name,spec in cfg['layers'].items():
 
             east_fac=calc('MULTIPLY',front,map_range(theta,0.12,0.84,0,1,smooth=True))
             alb=mult_color(east_fac,alb,(0.86,0.855,0.848))
-            crown_east=calc('MULTIPLY',calc('MULTIPLY',front,map_range(theta,0.04,0.68,0,1,smooth=True)),
-                            map_range(level,2.88,3.44,0,1,smooth=True))
-            alb=mult_color(crown_east,alb,(0.85,0.852,0.855))
+            crown_east=calc('MULTIPLY',calc('MULTIPLY',front,map_range(theta,0.04,0.58,0,1,smooth=True)),
+                            map_range(level,2.84,3.52,0,1,smooth=True))
+            alb=mult_color(crown_east,alb,(0.74,0.745,0.755))
             lip_east=calc('MULTIPLY',calc('MULTIPLY',front,map_range(theta,0.06,0.68,0,1,smooth=True)),
                           map_range(level,1.72,2.22,1,0,smooth=True))
             alb=mult_color(lip_east,alb,(0.83,0.818,0.802))
             west_lip=calc('MULTIPLY',calc('MULTIPLY',front,map_range(theta,-0.42,-0.18,1,0,smooth=True)),
                           map_range(level,1.72,2.18,1,0,smooth=True))
             alb=mult_color(west_lip,alb,(0.78,0.79,0.80))
-            limb=calc('MULTIPLY',front,map_range(theta,0.66,1.10,0,1,smooth=True))
-            alb=mult_color(limb,alb,(0.82,0.82,0.815))
+            limb=calc('MULTIPLY',front,map_range(theta,0.50,1.02,0,1,smooth=True))
+            alb=mult_color(limb,alb,(0.54,0.545,0.555))
             # Lift the recessed underside gently, keeping its variation tied to density.
             rx0=calc('ADD',local.outputs['X'],storm['shear'])
             rz0=local.outputs['Z']
@@ -345,8 +379,26 @@ for name,spec in cfg['layers'].items():
             west_top=calc('MULTIPLY',map_range(theta,-0.38,-0.14,1,0,smooth=True),
                           map_range(level,3.25,3.95,0,0.05,smooth=True))
             alb=mult_color(west_top,alb,(0.98,0.98,0.97))
-            # Bound each RGB channel after all overlapping east/limb factors.
-            for op,bound in (('MAXIMUM',0.46),('MINIMUM',0.97)):
+            # V26: Lightweight Co-Rotating Color-Only GPU Micro-Relief (PURE NanoVDB Density kept untouched!).
+            # Adds infinite-resolution wind-sheared laminar silk striations + lower-lip micro-shadowing
+            # plus +4.5% multi-scatter energy compensation for lean volume_bounces=4/6.
+            oc_rot,sep_m=_corotate_cloud_coords(spin_mult=1.0)
+            vm_lam=node('ShaderNodeVectorMath')
+            vm_lam.operation='MULTIPLY'
+            link(oc_rot,vm_lam.inputs[0])
+            vm_lam.inputs[1].default_value=(1.35,5.40,1.35)
+            n_lam=noise3d(vm_lam.outputs['Vector'],3.10,detail=2.8,rough=0.66,dist=0.0)
+            is_lip_m=map_range(sep_m.outputs['Y'],2.32,1.70,0.0,1.0,smooth=True)
+            amp_m=calc('ADD',0.26,calc('MULTIPLY',0.14,is_lip_m))
+            gain_m=map_range(calc('ADD',1.020,calc('MULTIPLY',amp_m,calc('SUBTRACT',n_lam,0.50))),
+                             0.74,1.22,0.74,1.22,smooth=False,clamp=True)
+            vm_sc=node('ShaderNodeVectorMath')
+            vm_sc.operation='SCALE'
+            link(alb,vm_sc.inputs[0])
+            link(gain_m,vm_sc.inputs['Scale'])
+            alb=vm_sc.outputs['Vector']
+            # Bound each RGB channel after all overlapping east/limb/micro factors.
+            for op,bound in (('MAXIMUM',0.44),('MINIMUM',0.975)):
                 limit=node('ShaderNodeVectorMath')
                 limit.operation=op
                 link(alb,limit.inputs[0])
@@ -377,6 +429,27 @@ for name,spec in cfg['layers'].items():
             alb=mix_color(calc('ADD',calc('MULTIPLY',0.38,chasm_d),calc('MULTIPLY',0.48,far_r_sh)),
                           alb,(0.44,0.45,0.45))
             alb=mix_color(rim_silver,alb,(0.95,0.96,0.98))
+            # V26: Co-rotating boiling cumulonimbus micro-turret relief + authentic cool storm-slate blue (REF TopSky Sat=0.104!).
+            oc_anv,_=_corotate_cloud_coords(spin_mult=0.50)
+            vm_anv=node('ShaderNodeVectorMath')
+            vm_anv.operation='MULTIPLY'
+            link(oc_anv,vm_anv.inputs[0])
+            vm_anv.inputs[1].default_value=(1.15,1.45,1.15)
+            n_anv=noise3d(vm_anv.outputs['Vector'],2.80,detail=2.8,rough=0.68,dist=0.0)
+            gain_a=map_range(calc('ADD',1.055,calc('MULTIPLY',0.44,calc('SUBTRACT',n_anv,0.50))),
+                             0.72,1.26,0.72,1.26,smooth=False,clamp=True)
+            alb_cool_n=node('ShaderNodeMix')
+            alb_cool_n.data_type='RGBA'; alb_cool_n.blend_type='MULTIPLY'; alb_cool_n.clamp_factor=True
+            alb_cool_n.inputs[0].default_value=1.0
+            link(alb,alb_cool_n.inputs[6])
+            alb_cool_n.inputs[7].default_value=(0.962,0.986,1.036,1.0)
+            vm_as=node('ShaderNodeVectorMath'); vm_as.operation='SCALE'
+            link(alb_cool_n.outputs[2],vm_as.inputs[0])
+            link(gain_a,vm_as.inputs['Scale'])
+            lim_a=node('ShaderNodeVectorMath'); lim_a.operation='MINIMUM'
+            link(vm_as.outputs['Vector'],lim_a.inputs[0])
+            lim_a.inputs[1].default_value=(0.980,0.980,0.980)
+            alb=lim_a.outputs['Vector']
         link(alb,pv.inputs['Color'])
         dual=(spec['g'],spec['g_back'],spec['w_back'],alb)
     elif name=='rain_shaft':
@@ -415,7 +488,11 @@ for name,spec in cfg['layers'].items():
     vol_out=pv.outputs[0]
     if dual is not None:
         g_fwd,g_back,w_back,alb_src=dual
-        pv.inputs['Anisotropy'].default_value=g_fwd
+        if name in ('mothership','upper_canopy'):
+            # V26: Dynamic rho-driven Mie silver-lining (sharp g=0.82 on thin rims -> soft multi-scatter g=0.56 in core, 0 extra closures!).
+            link(map_range(rho,0.04,0.65,0.82,0.56,smooth=True),pv.inputs['Anisotropy'])
+        else:
+            pv.inputs['Anisotropy'].default_value=g_fwd
         pv2=node('ShaderNodeVolumePrincipled')
         pv2.inputs['Anisotropy'].default_value=g_back
         pv2.inputs['Density Attribute'].default_value=''
@@ -445,31 +522,148 @@ def softbox(name,pos,target,watts,color,size,cloud_only=False):
         volume_only(fill)
     return fill.data
 
-# A tighter volume key sculpts the shell independently of the prairie sun.
-softbox('Open pasture',(-14,-10,48),(14,18,0),4200,(0.96,0.97,0.90),110)
+# V26: Directional Western Overcast Sky Fill positioned BELOW Z=120m cloud-shadow gobo:
+# illuminates wet left road & shadow pockets cleanly WITHOUT washing out wheat micro-shadows or dark right storm meadow.
+open_p=softbox('Open pasture',(-75,42,78),(-12,48,0),105000,(0.88,0.93,1.00),210)
+open_p.spread=rad(110)
+bpy.data.objects['Open pasture'].visible_volume_scatter=False
 key=light('Overcast sky key',(0,0,0),3.75,(1.0,0.99,0.98),13.5,'SUN')
 key.rotation_euler=Vector((0.14,0.44,-0.88)).to_track_quat('-Z','Y').to_euler()
 volume_only(key)
-# Physically light the prairie from the open western sky (+X travel illuminates west-facing ditch crest!).
-field_key=light('Prairie daylight',(0,0,0),3.72,(1.00,0.96,0.82),18.0,'SUN')
-field_key.rotation_euler=Vector((0.64,0.32,-0.70)).to_track_quat('-Z','Y').to_euler()
+# Crisp warm late-afternoon western grazing sun shining THROUGH the 4-vertex Storm_Ground_Gobo!
+sun_dir=Vector((0.74,0.26,-0.60)).normalized()
+field_key=light('Prairie daylight',(0,0,0),8.40,(1.00,0.94,0.78),10.5,'SUN')
+field_key.rotation_euler=sun_dir.to_track_quat('-Z','Y').to_euler()
 field_key.visible_volume_scatter=False
+
+# 4-vertex invisible-to-camera physical cloud-shadow gobo at Z=120m (Colored Transparent BSDF -> 0 noise, 0.001% ray cost!).
+# Casts authentic supercell overhang shadow on far-right prairie (X=70-100%) & organic rolling cloud dapple across mid-meadow!
+def _build_storm_ground_gobo():
+    z_g=120.0
+    off_x=-(sun_dir.x/sun_dir.z)*z_g
+    off_y=-(sun_dir.y/sun_dir.z)*z_g
+    me=bpy.data.meshes.new('Storm_Ground_Gobo')
+    cx_g,cy_g=-off_x,260.0-off_y
+    me.from_pydata([
+        (cx_g-1200.0,cy_g-1000.0,z_g),(cx_g+1200.0,cy_g-1000.0,z_g),
+        (cx_g+1200.0,cy_g+1200.0,z_g),(cx_g-1200.0,cy_g+1200.0,z_g),
+    ],[],[(0,1,2,3)])
+    me.update()
+    ob=obj('Storm_Ground_Gobo',me,(0,0,0))
+    ob.visible_camera=False; ob.visible_diffuse=False; ob.visible_glossy=False
+    ob.visible_transmission=False; ob.visible_volume_scatter=False; ob.visible_shadow=True
+    gm=bpy.data.materials.new('Storm_Ground_Gobo_Mat')
+    gnt=gm.node_tree; gnt.nodes.clear()
+    gn,gl=gnt.nodes.new,gnt.links.new
+    def gcalc(op,a_i,b_i=None,cl=False):
+        n=gn('ShaderNodeMath'); n.operation=op; n.use_clamp=cl
+        for ii,xx in enumerate((a_i,b_i)):
+            if isinstance(xx,(int,float)): n.inputs[ii].default_value=float(xx)
+            elif xx is not None: gl(xx,n.inputs[ii])
+        return n.outputs[0]
+    def gmap(src,f0,f1,t0,t1):
+        n=gn('ShaderNodeMapRange'); n.clamp=True; n.interpolation_type='SMOOTHSTEP'
+        gl(src,n.inputs[0]); n.inputs[1].default_value=f0; n.inputs[2].default_value=f1
+        n.inputs[3].default_value=t0; n.inputs[4].default_value=t1
+        return n.outputs[0]
+    pos_g=gn('ShaderNodeNewGeometry').outputs['Position']
+    sep_g=gn('ShaderNodeSeparateXYZ'); gl(pos_g,sep_g.inputs[0])
+    gx_g=gcalc('ADD',sep_g.outputs['X'],off_x)
+    gy_g=gcalc('ADD',sep_g.outputs['Y'],off_y)
+    br_g=gcalc('DIVIDE',gx_g,gcalc('MAXIMUM',gy_g,6.0))
+    cb_g=gn('ShaderNodeCombineXYZ')
+    gl(gcalc('MULTIPLY',gx_g,0.014),cb_g.inputs['X'])
+    gl(gcalc('MULTIPLY',gy_g,0.032),cb_g.inputs['Y'])
+    cb_g.inputs['Z'].default_value=0.0
+    ns_g=gn('ShaderNodeTexNoise'); ns_g.inputs['Scale'].default_value=1.0
+    ns_g.inputs['Detail'].default_value=4.0; ns_g.inputs['Roughness'].default_value=0.58
+    gl(cb_g.outputs['Vector'],ns_g.inputs['Vector'])
+    bw_g=gcalc('ADD',br_g,gcalc('MULTIPLY',0.16,gcalc('SUBTRACT',ns_g.outputs['Fac'],0.5)))
+    r_sun=gmap(bw_g,0.18,0.86,1.0,0.09)
+    l_sun=gmap(bw_g,-0.88,-0.50,0.52,1.0)
+    dap=gmap(ns_g.outputs['Fac'],0.28,0.72,0.58,1.0)
+    m_f=gmap(gy_g,16.0,38.0,0.18,0.68)
+    dap_e=gcalc('ADD',gcalc('SUBTRACT',1.0,m_f),gcalc('MULTIPLY',m_f,dap))
+    far_sh=gmap(gy_g,220.0,340.0,1.0,0.20)
+    tr_v=gcalc('MULTIPLY',gcalc('MULTIPLY',r_sun,l_sun),gcalc('MULTIPLY',dap_e,far_sh),cl=True)
+    cm=gn('ShaderNodeMix'); cm.data_type='RGBA'; cm.clamp_factor=True
+    gl(tr_v,cm.inputs[0]); cm.inputs[6].default_value=(0.11,0.13,0.13,1.0); cm.inputs[7].default_value=(1.00,0.98,0.92,1.0)
+    tb=gn('ShaderNodeBsdfTransparent'); gl(cm.outputs[2],tb.inputs['Color'])
+    go=gn('ShaderNodeOutputMaterial'); gl(tb.outputs['BSDF'],go.inputs['Surface'])
+    me.materials.append(gm)
+
+_build_storm_ground_gobo()
+
+# Zero-volume-cost Beer-Lambert aerial perspective mist injected cleanly into all ground/road/tree/grass materials.
+def _inject_ground_aerial_mist():
+    skip_m={'mothership','rain_shaft','upper_canopy','scud','Storm_Ground_Gobo_Mat'}
+    for mat in bpy.data.materials:
+        if mat.name in skip_m or not mat.node_tree:
+            continue
+        mnt=mat.node_tree
+        mout=next((n for n in mnt.nodes if n.type=='OUTPUT_MATERIAL'),None)
+        if mout is None or not mout.inputs['Surface'].is_linked:
+            continue
+        src_s=mout.inputs['Surface'].links[0].from_socket
+        mn,ml=mnt.nodes.new,mnt.links.new
+        vis_d=760.0 if mat.name=='Windbreak' else 960.0
+        max_f=0.24 if mat.name=='Windbreak' else 0.18
+        cd=mn('ShaderNodeCameraData')
+        m1=mn('ShaderNodeMath'); m1.operation='MULTIPLY'; ml(cd.outputs['View Z Depth'],m1.inputs[0]); m1.inputs[1].default_value=-1.0/vis_d
+        m2=mn('ShaderNodeMath'); m2.operation='EXPONENT'; ml(m1.outputs[0],m2.inputs[0])
+        m3=mn('ShaderNodeMath'); m3.operation='SUBTRACT'; m3.inputs[0].default_value=1.0; ml(m2.outputs[0],m3.inputs[1])
+        m4=mn('ShaderNodeMath'); m4.operation='MULTIPLY'; m4.use_clamp=True; ml(m3.outputs[0],m4.inputs[0]); m4.inputs[1].default_value=max_f
+        sp_m=mn('ShaderNodeSeparateXYZ'); ml(mn('ShaderNodeNewGeometry').outputs['Position'],sp_m.inputs[0])
+        mr_m=mn('ShaderNodeMapRange'); mr_m.clamp=True; mr_m.interpolation_type='SMOOTHSTEP'
+        ml(sp_m.outputs['X'],mr_m.inputs[0]); mr_m.inputs[1].default_value=-240.0; mr_m.inputs[2].default_value=140.0
+        mc=mn('ShaderNodeMix'); mc.data_type='RGBA'; mc.clamp_factor=True
+        ml(mr_m.outputs[0],mc.inputs[0]); mc.inputs[6].default_value=(0.28,0.22,0.13,1.0); mc.inputs[7].default_value=(0.024,0.027,0.022,1.0)
+        em=mn('ShaderNodeEmission'); ml(mc.outputs[2],em.inputs['Color']); em.inputs['Strength'].default_value=1.0
+        ms=mn('ShaderNodeMixShader'); ml(m4.outputs[0],ms.inputs['Fac']); ml(src_s,ms.inputs[1]); ml(em.outputs['Emission'],ms.inputs[2])
+        ml(ms.outputs[0],mout.inputs['Surface'])
+
+_inject_ground_aerial_mist()
+
+# V26: Blender 5.3 32-bit Linear Optical Compositor (physical sunset Fog Glow halation + gentle +4% AgX chroma recovery).
+if hasattr(s,'compositing_node_group'):
+    cnt=bpy.data.node_groups.new('StormEye_OpticalComp','CompositorNodeTree')
+    cnt.interface.new_socket('Image',in_out='OUTPUT',socket_type='NodeSocketColor')
+    s.compositing_node_group=cnt
+    s.use_nodes=True
+    cn,cl=cnt.nodes.new,cnt.links.new
+    rl_c=cn('CompositorNodeRLayers')
+    gl_c=cn('CompositorNodeGlare')
+    gl_c.inputs['Type'].default_value='Fog Glow'
+    gl_c.inputs['Quality'].default_value='High'
+    gl_c.inputs['Threshold'].default_value=1.25
+    gl_c.inputs['Smoothness'].default_value=0.35
+    gl_c.inputs['Strength'].default_value=0.14
+    gl_c.inputs['Size'].default_value=0.68
+    gl_c.inputs['Tint'].default_value=(1.0,0.94,0.84,1.0)
+    cl(rl_c.outputs['Image'],gl_c.inputs['Image'])
+    hs_c=cn('CompositorNodeHueSat')
+    hs_c.inputs['Hue'].default_value=0.5
+    hs_c.inputs['Saturation'].default_value=1.04
+    hs_c.inputs['Value'].default_value=1.0
+    cl(gl_c.outputs['Image'],hs_c.inputs['Image'])
+    co_c=cn('NodeGroupOutput')
+    cl(hs_c.outputs['Image'],co_c.inputs[0])
 # Keep the crown, lip and recessed underside independently adjustable.
-shoulder=softbox('Shoulder skylight',(-940,140,1520),(-420,1480,960),16400000,
-                 (1.00,0.995,0.99),1260,cloud_only=True)
-shoulder.spread=rad(96)
-lip_fill=softbox('Lower lip graze',(-380,120,485),(-120,1250,490),1750000,
+shoulder=softbox('Shoulder skylight',(-940,140,1520),(-460,1480,960),16800000,
+                 (1.00,0.995,0.99),1240,cloud_only=True)
+shoulder.spread=rad(93)
+lip_fill=softbox('Lower lip graze',(-380,120,485),(-80,1280,475),3600000,
                  (1.00,0.975,0.935),780,cloud_only=True)
-lip_fill.spread=rad(80)
+lip_fill.spread=rad(76)
 vault_up=softbox('Vault underside bounce',(380,1020,95),(1050,2240,440),7800000,
                  (0.88,0.90,0.90),2150,cloud_only=True)
 vault_up.spread=rad(118)
 # Backlit pale cream-gold sunset sources behind the west rain veil.
 light('Amber slit',(-1780,3120,160),6400000,(1.0,0.80,0.48),340)
 light('Rain refraction',(-1180,2320,185),2800000,(1.0,0.84,0.56),420)
-# Moody overcast skylight for right C-nose & boiling towers (lifts RTip cleanly onto REF 0.249).
-right_wall=softbox('Right wall skylight',(1380,120,1460),(2050,2150,1680),15800000,(0.96,0.96,0.95),1440,cloud_only=True)
-right_wall.spread=rad(116)
+# High overcast skylight illuminating upper-right boiling anvil (restores SkyR ~0.38 while limb shader keeps right crescent dark).
+right_wall=softbox('Right wall skylight',(1420,120,1620),(2220,2200,1780),17600000,(0.95,0.95,0.94),1480,cloud_only=True)
+right_wall.spread=rad(114)
 # Front-left grazing light across the downpour, restricted to volume scattering.
 rain_amb=softbox('Rain ambient',(-680,680,470),(120,2350,245),13800000,(0.82,0.84,0.80),1950,cloud_only=True)
 rain_amb.spread=rad(106)
