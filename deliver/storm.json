@@ -1,0 +1,31 @@
+{
+  "fps":24, "frames":144, "seed":417,
+  "camera":{"position":[0,0,1.65],"yaw":0,"roll":0,"lens":16.8,"sensor":36,"pitch":22.8,"rise":0.48,"breath":0.009},
+  "storm":{"location":[376,3760,0],"scale":235,"tilt":0,"inner":6.2,"outer":3.0,"shear":3.6,"radius":11.6},
+  "base_wind":{"inner":4.2,"outer":2.0},
+  "layers":{
+    "mothership":{
+      "size":[27,5.6,27],"center":[-3.6,3.3,0],"extinction":14.2,
+      "albedo":[0.905,0.900,0.892],"g":0.69,"g_back":-0.20,"w_back":0.17,
+      "waist":[0.510,0.508,0.504],"return_shadow":[0.490,0.488,0.484],
+      "shoulder":[0.970,0.968,0.964],"lip":[0.790,0.785,0.776]
+    },
+    "rain_shaft":{
+      "size":[26,4,20],"center":[-1,1.65,3],"extinction":1.38,
+      "albedo":[0.60,0.62,0.58],"g":0.72,"g_back":-0.11,"w_back":0.135,
+      "slant":0.23,"fall_rate":0.48,"vertical_scale":0.28,"wisp_weight":0.055
+    },
+    "upper_canopy":{"size":[32,7.6,22],"center":[-1,6.2,9],"extinction":5.85,"albedo":[0.85,0.87,0.89],"g":0.72,"g_back":-0.20,"w_back":0.19},
+    "scud":{"size":[24,2,12],"center":[-4,1.32,7],"extinction":5.0,"albedo":[0.775,0.765,0.748],"g":0.68,"g_back":-0.18,"w_back":0.16}
+  },
+  "presets":{
+    "lookdev":{"voxel":[0.024,0.066,0.054,0.043],"steps":3,"width":1920,"samples":40,"bounces":8,"threshold":0.032,"step_rate":1.35,"adaptive_min_samples":14},
+    "hero_4k":{"voxel":[0.028,0.052,0.049,0.033],"steps":7,"width":3840,"samples":96,"bounces":10,"threshold":0.018,"step_rate":1.15,"adaptive_min_samples":20},
+    "ultra_4k":{"voxel":[0.023,0.045,0.042,0.028],"steps":9,"width":3840,"samples":128,"bounces":12,"threshold":0.014,"step_rate":1.00,"adaptive_min_samples":24}
+  },
+  "lightning":[
+    {"start":26,"pulse":[0.16,0.55,1,0.08,0.54,0.1],"local":[2.4,1.17,9.75],"watts":6100000},
+    {"start":74,"pulse":[0.09,0.55,0.13,1,0.32,0.08,0.74,0.3,0.08],"local":[2.92,1.28,9.21],"watts":10700000},
+    {"start":118,"pulse":[0.12,0.94,0.25,0.08,0.61,0.21,0.04],"local":[4.15,1.7,8.5],"watts":7850000}
+  ]
+}

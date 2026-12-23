@@ -1,0 +1,57 @@
+// Procedural supercell. Inner updraft and outer shelf are separate rotating fields.
+int core = chi("core");
+float eye = chf("../../Controls/eye");
+float spiral = chf("../../Controls/spiral");
+float strength = chf("../../Controls/billows");
+vector P = @P;
+float r = length(set(P.x,0,P.z));
+float h = P.y;
+float wt = core ? 1.0-smooth(5.25,7.9,r) : smooth(4.7,6.95,r)*(1.0-smooth(15.4,17.95,r));
+float d = 0.0;
+if(wt>0.001 && h<4.45 && h>-4.43){
+    vector seed = core ? set(12.4,1.94,10.5) : set(2.7,8.5,22.5);
+    float sc = core ? 1.0 : 1.39;
+    vector W = P/sc + seed;
+    vector slow = 2.6*(vector(noise(W*.52))-.5);
+    vector P1 = P + slow*set(.35,.49,.35)*sc;
+    float rr = length(set(P1.x,0,P1.z));
+    float a = atan2(P1.z,P1.x);
+    float curl = spiral*log(1.+rr*.48);
+    float theta = a + curl*.68 + .09*h;
+    vector B = set(rr*cos(theta),h*1.32,rr*sin(theta))/sc + seed;
+    float macro = (noise(B*.76)-.5)*2.5;
+    float fan = a+curl*.77+.066*h+.11*macro;
+    float shelf = .63*cos(3.*fan+.19*rr+.4)+.24*cos(5.*fan+1.6)+.2*cos(a*2.+rr*1.68+1.);
+    float floorheight = core ? -1.24+3.20*exp(-.56*max(0.,rr-eye)) : -1.41-.24*cos(rr*1.35+2.*a);
+    float underside = h - floorheight + sc*(shelf + .45*slow.y + .61*macro);
+    float edge = rr - eye - .19*h - .19*sin(a*2.+.31*h) + .19*macro + .16*shelf;
+    // Nested cellular turbulence breaks the flow into cauliflower-shaped cumulus lobes.
+    float bulk = min(min(edge,underside),3.8-h);
+    float cumulus = 0;
+    float fray = 0;
+    if(abs(bulk) < 2.45*sc){
+        vector q = W + .48*slow + .23*(vector(noise(2.7*W))-.5);
+        vector v = q*1.38;
+        float amp = 1.;
+        for(int k=0;k<4;k++){
+            vector flow=2.0*(vector(noise(v*1.61))-.5);
+            v += .39*flow;
+            float f1,f2;
+            int id;
+            wnoise(v+seed,id,f1,f2);
+            cumulus+=amp*(.525-f1);
+            fray += amp*flow.y;
+            v = set(v.z,v.x,v.y)*2.21+set(8.91,21.64,8.13);
+            amp *= .58;
+        }
+    }
+    float turb = strength*(.97*cumulus+.19*fray);
+    float body=min(min(edge+turb*.44,underside+sc*turb),3.8-h+turb*.31);
+    float fringe=.15-abs(underside+.56+sc*.28*fray)+.61*turb+.18*macro;
+    float wisps=.042*smooth(-.24,.25,min(fringe,edge));
+    float windmask=core ? smooth(0,1,wt) : smooth(.01,.96,wt);
+    d=windmask*(smooth(-.11,.23,body)*(.92+.21*macro+.25*turb)+wisps);
+    if(core) d=max(d, .54*smooth(2.95,3.97,h+.43*macro+.38*fray+.39*cumulus+.31*slow.y)*(1.-smooth(3.,4.1,r)));
+    d*=1.-smooth(3.91,4.45,abs(h));
+}
+@density=max(0.,d)*chf("../../Controls/density");

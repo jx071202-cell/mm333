@@ -1,0 +1,160 @@
+// Local Y up, +Z towards the viewer. One unit = 235 m. The tilted
+// updraft is represented by lateral shear of level isobars, never a camera-facing hole.
+float gust(vector q) { return 3.4*(noise(q)-0.5); }
+
+float details(vector pointpos; float dx)
+{
+    vector q=pointpos;
+    float sum=0, w=1, freq=1;
+    for (int k=0;k<5 && dx*freq<0.65;k++)
+    {
+        sum+=w*gust(q)*(1-smooth(0.36,0.66,dx*freq));
+        q=set(q.y,-q.z,q.x)*2.06+set(7.61,13.49,5.71);
+        w*=0.59;
+        freq*=2.06;
+    }
+    return sum;
+}
+
+vector wind(vector p; float t; int layer; float inner,outer)
+{
+    vector flat=set(p.x,0,p.z);
+    float r=length(flat);
+    float core=1-smooth(2.5,11.5,r);
+    vector tangent=set(p.z,0,-p.x);
+    vector spin=tangent*radians(lerp(outer,inner,core));
+    vector q=p*0.69+set(3.4,t*0.042,7.6);
+    vector eddy=curlnoise(q);
+    if(layer==2) return spin*0.83+0.049*eddy+set(0,0.025,0);
+    if(layer==3) return spin*1.25-normalize(flat)*0.049+0.036*eddy+set(0,0.014,0);
+    if(layer==1) return 0.79*spin+0.018*eddy+set(0.027,-0.073,0);
+    float rim=1-smooth(1.45,2.08,p.y);
+    float billow=sin(4.4*r+1.2*p.y+t*0.22);
+    return spin*(1+0.054*sin(4*p.y)) - normalize(flat)*(0.012+0.019*core)
+        +set(0,0.006+0.023*core+0.011*billow,0)
+        +(0.008+0.019*rim)*eddy + rim*0.009*curlnoise(2.7*q);
+}
+
+int layer=chi("layer");
+float dx=chf("dx");
+float t=@Time;
+vector p=@P;
+float R=chf("radius");
+float shear=chf("shear");
+float rest=length(set(p.x+shear,0,p.z));
+float d=0;
+// The opaque interior is constant so OpenVDB can collapse it into tiles.
+float rear=(1-smooth(-4.2,7.1,p.z))*(1-smooth(-7.4,-2.7,p.x));
+int deep=(layer==0 && rest<R-2 && p.y>2+0.84*rear && p.y<3.67);
+if(deep) d=1;
+else if ((layer==0 && rest<R+1.35 && p.y<4.99 && p.y>0.51) ||
+    (layer==1 && p.y>-.26 && p.y<3.56) ||
+    (layer==2 && p.y>3.04 && p.y<9.96) ||
+    (layer==3 && rest<R+0.68 && p.y<2.26))
+{
+    // Back-trace to one common material time. The steering field remains
+    // continuous across frames, even when baking sparse frame ranges.
+    int steps=chi("steps");
+    float dt=(chf("reference")-t)/steps;
+    for(int i=0;i<steps;i++)
+    {
+        float ti=t+i*dt;
+        vector mid=p+0.5*dt*wind(p,ti,layer,chf("inner"),chf("outer"));
+        p+=dt*wind(mid,ti+0.5*dt,layer,chf("inner"),chf("outer"));
+    }
+    vector seed=set(12.4,1.94,10.5)+chf("seed")*0.013;
+    vector slow=3*(vector(noise(p*0.45+seed))-0.5);
+    vector q=p+seed;
+    float r=length(set(p.x+shear,0,p.z));
+    float h=p.y;
+    float a=atan2(p.x+shear,p.z);
+    if(layer==0)
+    {
+        // Broad horizontal shoulders with a sheared, striated outside wall.
+        // Each level has its own overhang, ellipticity and shallow helical drift.
+        float base=0.045*sin(4*a+0.7)+0.05*slow.y+0.029*sin(2*r+4*a);
+        float lip=1-smooth(1.47,1.82,h);
+        vector rag=q+0.48*slow+0.17*(vector(noise(q*2.5))-0.5);
+        rag.x-=1.38*(h-1.4);
+        rag.z-=0.90*(h-1.4);
+        float fray=details(rag*set(2.65,1.74,2.55),dx*2.35);
+        float spray=details(rag*set(6.75,5.1,6.2),dx*5.3);
+        float lobes=gust(rag*set(1.19,1.37,1.28))+0.62*fray;
+        float y=h+base+lip*(0.135*lobes+0.134*fray+0.117*spray);
+        float u=r+0.13*slow.z+0.069*lobes+0.032*spray;
+        float bands=gust(set(1.7*a+2.1,6.7*y,0.56*r)+seed);
+        u+=0.078*bands+0.037*sin(31*y+2.6*a+bands);
+        float wall=-10;
+        for(int j=0;j<4;j++)
+        {
+            float level=getcomp(array(1.64,2.23,2.87,3.51),j);
+            float thick=getcomp(array(0.356,0.481,0.477,0.69),j);
+            float reach=getcomp(array(0.047,-0.143,-0.018,0.165),j);
+            float shoulder=R+reach+0.097*sin(3*a+1.2*j)+0.074*cos(6*a-0.85*j);
+            float v=(y-level-0.05*sin(4*a+j*2.32))/thick;
+            float rim=u-shoulder-0.063*v-0.39*smooth(0.34,1.08,a)*(1-smooth(1.28,1.6,a));
+            if(j==0) rim+=0.08*lobes+lip*(0.284*lobes+0.166*fray+0.157*spray);
+            float inside=1-sqrt(pow(max(0.0,1+rim/0.6),2)+v*v);
+            wall=max(wall,inside*thick);
+        }
+        // Fill between the outer scrolls and the rain core.
+        float under=h-1.315+base+0.174*lobes+0.11*fray;
+        wall=max(wall,min(R-0.84-u,min(under,4.27-h+0.19*slow.x)));
+        wall=min(wall,h-1.08-1.36*rear+0.22*lobes+0.105*fray);
+        float w=0.055+0.023*lip;
+        d=smooth(-w,w,wall)*(0.87+0.22*slow.x+0.4*fray+0.22*bands+0.34*spray);
+        d=lerp(d,1.0,(1-smooth(R-2,R-1.45,rest))*smooth(1.8,2.0,@P.y-0.84*rear)*(1-smooth(3.67,3.87,@P.y)));
+        d*=smooth(0.52,0.82,@P.y)*(1-smooth(4.63,4.97,@P.y));
+    }
+    else if(layer==1)
+    {
+        // Slant the fine rain streaks, keeping the mass in contact with the plain.
+        vector sheet=set(p.x-0.21*h,0.12*h,p.z+0.11*h)+seed;
+        float curtains=details(sheet*set(1.71,0.85,0.92),dx*1.5);
+        float wet=gust(sheet*0.54);
+        float dist=length(set((p.x-1.41)*0.83,0,p.z-3.45));
+        float core=7.08-dist+0.6*wet+0.34*curtains+0.32*h;
+        d=smooth(-2.67,1.91,core)*(0.36+0.28*wet+0.39*curtains);
+        // Funnel-shaped lowering in front of the slot of light on the left.
+        // The lowering is fed by the updraft instead of falling with the drops.
+        float ht=@P.y;
+        vector foot=lerp(@P,p,0.45);
+        vector tail=set(foot.x+6.71+1.34*(ht-0.34),0,foot.z-8.81-0.28*ht);
+        float tdist=length(tail*set(0.87,1,1));
+        float sill=0.212+0.081*slow.x+0.65*pow(tdist,0.92);
+        float mass=ht-sill+0.115*details(q*2.43+slow*0.48,dx*2.4);
+        d*=smooth(-7.44,-4.45,@P.x+0.37*curtains);
+        d=max(d,1.46*smooth(-0.191,-0.08,mass)*smooth(0.151,0.21,ht));
+        // The visible inflow shelf stays above the precipitation curtain.
+        // A gradual transition avoids a hard cutoff across the front.
+        float onset=1.04+0.166*wet+0.16*curtains+1.37*(1-smooth(7.0,11.55,rest));
+        d*=1-smooth(onset,onset+0.53,@P.y);
+        d*=(1-smooth(11.2,12.91,abs(@P.x+1)))*(1-smooth(8.86,9.9,abs(@P.z-3)));
+    }
+    else if(layer==2)
+    {
+        // A ragged anvil ceiling curls down into the right-hand flank.
+        vector cloud=q+0.77*slow+0.71*vector(noise(q*1.81))+0.184*vector(noise(q*5.33));
+        cloud.x+=0.54*h;
+        vector billows=cloud*set(1.64,0.77,1.42);
+        float folds=details(billows+0.26*vector(noise(cloud*1.62)),dx*1.43);
+        float roof=4.89+0.55*slow.y+0.33*sin(0.85*p.x+0.48*p.z)-0.44*smooth(1,7,p.x);
+        float cap=h-roof+0.62*folds+0.43*details(cloud*3.1,dx*3.1)+0.31*details(cloud*6.37,dx*5);
+        d=smooth(-0.38,0.34,cap)*(0.68+0.31*folds+0.22*slow.x);
+        d*=smooth(3.06,3.69,@P.y)*(1-smooth(8.82,9.92,@P.y));
+        d*=(1-smooth(13,15.9,abs(@P.x+1)))*(1-smooth(9.16,10.95,abs(@P.z-9)));
+    }
+    else
+    {
+        vector w=q+0.55*slow;
+        w.x-=1.45*h;
+        float patch=details(w*set(0.95,2.15,1.8),dx*1.53);
+        float sheet=h-1.23+0.33*slow.y+0.16*sin(2.7*a+1.3*r);
+        float strands=patch-2.12*abs(sheet);
+        d=0.79*smooth(0.15,0.87,strands)*(1-smooth(R-0.64,R+0.46,rest));
+        d*=1-smooth(0.0,0.35,rear);
+        d*=smooth(0.35,0.64,@P.y)*(1-smooth(1.89,2.25,@P.y));
+        d*=(1-smooth(10.48,11.9,abs(@P.x+4)))*(1-smooth(4.8,5.95,abs(@P.z-7)));
+    }
+}
+@density=clamp(d,0.0,1.5)*smooth(0.00025,0.002,d);

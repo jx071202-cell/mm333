@@ -1,0 +1,19 @@
+# Large local caches, temporary renders, and VDB volumes
+work/
+tmp/
+*.vdb
+*.npy
+*.exr
+*.blend1
+*.blend2
+
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
