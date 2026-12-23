@@ -197,13 +197,13 @@ def build(s, obj, material, shape, rod, cable, rand):
         comb_f.inputs['Z'].default_value = 0.0
         furrows = new_noise(nt, comb_f.outputs['Vector'], 1.0, detail=5.0, rough=0.66)
 
-        # Photographic rain-washed Great Plains olive-meadow pasture (natural desaturated B, matches REF FieldRGB).
+        # Photographic rain-washed Great Plains olive-meadow pasture (natural sunlit lime-olive matching REF FieldRGB).
         field_mix = new_mix(nt, 0.44, new_mix(nt, 0.46, broad, furrows), new_mix(nt, 0.48, med, fine))
         base_col = new_ramp(nt, field_mix, [
-            (0.20, (0.028, 0.044, 0.013)),   # damp turf & shadow pockets
-            (0.44, (0.088, 0.118, 0.034)),   # natural storm-lit prairie meadow green
-            (0.68, (0.185, 0.218, 0.068)),   # sunlit lime-olive pasture bands
-            (0.86, (0.280, 0.292, 0.105)),   # warm pale-olive wind-swept grass crests
+            (0.20, (0.034, 0.052, 0.014)),   # damp turf & shadow pockets
+            (0.44, (0.112, 0.145, 0.038)),   # natural storm-lit prairie meadow green
+            (0.68, (0.232, 0.262, 0.074)),   # sunlit lime-olive pasture bands
+            (0.86, (0.335, 0.342, 0.112)),   # warm pale-olive wind-swept grass crests
         ], 'EASE')
 
         # Deep shaded emerald drainage ditch trough beside the highway (d_c ~ -2.8..+1.5).

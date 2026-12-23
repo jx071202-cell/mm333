@@ -287,28 +287,27 @@ for name,spec in cfg['layers'].items():
             cx=calc('SUBTRACT',calc('ADD',local.outputs['X'],storm['shear']),tilt)
             theta=calc('ARCTAN2',cx,local.outputs['Z'])
             front=map_range(calc('COSINE',theta),-0.45,0.18,0,1,smooth=True)
-            west_lift=calc('MULTIPLY',front,map_range(theta,-0.58,0.08,1,0,smooth=True))
-            sweep=calc('MULTIPLY',front,map_range(theta,0.08,0.92,0,1,smooth=True))
+            west_lift=calc('MULTIPLY',front,map_range(theta,-0.62,0.12,1,0,smooth=True))
+            sweep=calc('MULTIPLY',front,map_range(theta,0.08,0.94,0,1,smooth=True))
             turn=calc('MULTIPLY',front,map_range(theta,0.52,1.24,0,1,smooth=True))
-            # Match the V23c wide flared laminar C-bowl in storm_field.py.
-            center=calc('SUBTRACT',calc('ADD',2.54,calc('MULTIPLY',0.16,west_lift)),
+            # Match the V24b sleek aerodynamic laminar C-bowl in storm_field.py.
+            center=calc('SUBTRACT',calc('ADD',2.56,calc('MULTIPLY',0.14,west_lift)),
                         calc('MULTIPLY',0.06,sweep))
-            span_lo=calc('SUBTRACT',calc('ADD',1.02,calc('MULTIPLY',0.06,west_lift)),
-                         calc('ADD',calc('MULTIPLY',0.11,sweep),calc('MULTIPLY',0.04,turn)))
-            span_hi=calc('ADD',calc('ADD',1.18,calc('MULTIPLY',0.10,west_lift)),
-                         calc('MULTIPLY',0.05,sweep))
+            span_lo=calc('SUBTRACT',calc('ADD',0.90,calc('MULTIPLY',0.05,west_lift)),
+                         calc('ADD',calc('MULTIPLY',0.10,sweep),calc('MULTIPLY',0.04,turn)))
+            span_hi=calc('ADD',1.10,calc('MULTIPLY',0.10,west_lift))
             up_w=map_range(calc('SUBTRACT',height,center),-0.35,0.55,0,1,smooth=True)
             span=calc('ADD',span_lo,calc('MULTIPLY',calc('SUBTRACT',span_hi,span_lo),up_w))
             level=calc('ADD',2.53,calc('DIVIDE',calc('SUBTRACT',height,center),span))
-            # V20. Smooth three-zone grading (bright lip -> broad dark concave waist -> luminous crown).
-            alb=ramp(map_range(level,0,5,0,1),1.12/5,4.52/5,(0.730,0.722,0.710),spec['albedo'])
+            # V24b. Smooth three-zone grading aligned to lifted floor_base=1.68 (crisp silvery lip -> deep dark concave waist -> luminous crown).
+            alb=ramp(map_range(level,0,5,0,1),1.16/5,4.52/5,(0.750,0.744,0.734),spec['albedo'])
             cr=alb.node.color_ramp
             cr.interpolation='EASE'
-            for level_y,rgb in ((1.30,(0.765,0.756,0.742)),(1.48,(0.835,0.826,0.812)),
-                                (1.66,spec['lip']),(2.06,(0.640,0.635,0.626)),
-                                (2.36,spec['return_shadow']),(2.68,spec['waist']),
-                                (2.98,(0.635,0.630,0.622)),(3.26,(0.815,0.810,0.802)),
-                                (3.56,spec['shoulder']),(4.16,(0.905,0.900,0.894))):
+            for level_y,rgb in ((1.38,(0.790,0.784,0.774)),(1.58,(0.865,0.858,0.848)),
+                                (1.78,spec['lip']),(2.14,(0.630,0.625,0.618)),
+                                (2.40,spec['return_shadow']),(2.70,spec['waist']),
+                                (2.98,(0.640,0.635,0.628)),(3.26,(0.830,0.826,0.820)),
+                                (3.56,spec['shoulder']),(4.16,(0.915,0.910,0.904))):
                 cr.elements.new(level_y/5).color=(*rgb,1)
 
             def mult_color(fac,a_col,tint):
@@ -332,8 +331,8 @@ for name,spec in cfg['layers'].items():
             west_lip=calc('MULTIPLY',calc('MULTIPLY',front,map_range(theta,-0.42,-0.18,1,0,smooth=True)),
                           map_range(level,1.72,2.18,1,0,smooth=True))
             alb=mult_color(west_lip,alb,(0.78,0.79,0.80))
-            limb=calc('MULTIPLY',front,map_range(theta,0.62,1.05,0,1,smooth=True))
-            alb=mult_color(limb,alb,(0.64,0.64,0.63))
+            limb=calc('MULTIPLY',front,map_range(theta,0.66,1.10,0,1,smooth=True))
+            alb=mult_color(limb,alb,(0.82,0.82,0.815))
             # Lift the recessed underside gently, keeping its variation tied to density.
             rx0=calc('ADD',local.outputs['X'],storm['shear'])
             rz0=local.outputs['Z']
@@ -452,24 +451,24 @@ key=light('Overcast sky key',(0,0,0),3.75,(1.0,0.99,0.98),13.5,'SUN')
 key.rotation_euler=Vector((0.14,0.44,-0.88)).to_track_quat('-Z','Y').to_euler()
 volume_only(key)
 # Physically light the prairie from the open western sky (+X travel illuminates west-facing ditch crest!).
-field_key=light('Prairie daylight',(0,0,0),3.45,(0.96,0.96,0.88),18.0,'SUN')
+field_key=light('Prairie daylight',(0,0,0),3.72,(1.00,0.96,0.82),18.0,'SUN')
 field_key.rotation_euler=Vector((0.64,0.32,-0.70)).to_track_quat('-Z','Y').to_euler()
 field_key.visible_volume_scatter=False
 # Keep the crown, lip and recessed underside independently adjustable.
-shoulder=softbox('Shoulder skylight',(-940,140,1520),(-420,1480,960),15800000,
-                 (1.00,0.995,0.99),1240,cloud_only=True)
+shoulder=softbox('Shoulder skylight',(-940,140,1520),(-420,1480,960),16400000,
+                 (1.00,0.995,0.99),1260,cloud_only=True)
 shoulder.spread=rad(96)
-lip_fill=softbox('Lower lip graze',(-380,120,455),(-120,1250,440),1150000,
-                 (1.00,0.97,0.92),760,cloud_only=True)
-lip_fill.spread=rad(78)
+lip_fill=softbox('Lower lip graze',(-380,120,485),(-120,1250,490),1750000,
+                 (1.00,0.975,0.935),780,cloud_only=True)
+lip_fill.spread=rad(80)
 vault_up=softbox('Vault underside bounce',(380,1020,95),(1050,2240,440),7800000,
                  (0.88,0.90,0.90),2150,cloud_only=True)
 vault_up.spread=rad(118)
 # Backlit pale cream-gold sunset sources behind the west rain veil.
-light('Amber slit',(-1780,3120,160),5800000,(1.0,0.84,0.56),340)
-light('Rain refraction',(-1180,2320,185),2600000,(1.0,0.86,0.62),420)
-# Moody overcast skylight for right C-nose & boiling towers (aimed higher to avoid bleaching lower C-tip).
-right_wall=softbox('Right wall skylight',(1380,120,1460),(2050,2150,1680),11400000,(0.94,0.94,0.92),1380,cloud_only=True)
+light('Amber slit',(-1780,3120,160),6400000,(1.0,0.80,0.48),340)
+light('Rain refraction',(-1180,2320,185),2800000,(1.0,0.84,0.56),420)
+# Moody overcast skylight for right C-nose & boiling towers (lifts RTip cleanly onto REF 0.249).
+right_wall=softbox('Right wall skylight',(1380,120,1460),(2050,2150,1680),15800000,(0.96,0.96,0.95),1440,cloud_only=True)
 right_wall.spread=rad(116)
 # Front-left grazing light across the downpour, restricted to volume scattering.
 rain_amb=softbox('Rain ambient',(-680,680,470),(120,2350,245),13800000,(0.82,0.84,0.80),1950,cloud_only=True)
@@ -523,8 +522,8 @@ n_edge=sky_stratum((6.5,6.5,18.0),5.5,7.0,0.66,0.24)
 ne_c=calc('SUBTRACT',n_edge,0.5)
 peak_bump=calc('EXPONENT',calc('MULTIPLY',-1.0,sq(calc('DIVIDE',calc('SUBTRACT',sky_x0,0.178),0.052))))
 far_slit=map_range(sky_x0,0.060,0.154,1.0,0.0,smooth=True)
-v_ceil=calc('ADD',calc('ADD',0.186,calc('MULTIPLY',0.052,peak_bump)),
-            calc('ADD',calc('MULTIPLY',0.019,far_slit),
+v_ceil=calc('ADD',calc('ADD',0.188,calc('MULTIPLY',0.052,peak_bump)),
+            calc('ADD',calc('MULTIPLY',0.028,far_slit),
                  calc('ADD',calc('MULTIPLY',0.016,nm_c),calc('MULTIPLY',0.032,ne_c))))
 hemi=calc('MULTIPLY',map_range(front,0.05,0.35,0.0,1.0,smooth=True),
           map_range(sky_v0,0.146,0.160,0.0,1.0,smooth=True))
@@ -576,7 +575,7 @@ sky_band=calc('MULTIPLY',map_range(sky_x,0.14,0.36,0,1,smooth=True),
 backlight=calc('ADD',calc('MULTIPLY',0.66,rift),calc('MULTIPLY',0.34,sky_band))
 silver=calc('MULTIPLY',backlight,map_range(cloud_edges,0.22,0.78,0.56,1.0,smooth=True))
 broken=mix_color(map_range(cloud_edges,0.36,0.64,0,1,smooth=True),(0.16,0.18,0.20),(0.41,0.44,0.48))
-zenith=mix_color(silver,broken,(1.12,1.15,1.19))
+zenith=mix_color(silver,broken,(1.26,1.29,1.34))
 left_wing=mix_color(map_range(cloud_edges,0.36,0.64,0,1,smooth=True),(0.18,0.20,0.22),(0.38,0.40,0.44))
 wing=mix_color(map_range(sky_x,0.36,0.80,0,1,smooth=True),left_wing,(0.10,0.11,0.13))
 offset=calc('ABSOLUTE',calc('SUBTRACT',sky_x,0.50))
@@ -592,9 +591,9 @@ low_sky=mix_color(far_r_mist,low_sky,(0.022,0.023,0.019))
 storm_sky=mix_color(alt,low_sky,overcast)
 
 sky=mix_color(calc('MULTIPLY',0.80,warm_tail),storm_sky,(0.24,0.20,0.14))
-sky=mix_color(open_gold,sky,(1.38,1.06,0.56))
+sky=mix_color(open_gold,sky,(1.68,1.12,0.40))
 sky=mix_color(calc('MULTIPLY',0.88,calc('MULTIPLY',inc_core,map_range(open_gold,0.12,0.55,0.0,1.0,smooth=True))),
-              sky,(3.75,3.30,2.15))
+              sky,(4.20,3.45,1.85))
 # V16.5: Physical open overcast Great Plains daytime sky dome BEHIND camera & overhead
 # (non-camera rays only -> illuminates front clouds, left/right sky, rain & prairie naturally).
 lp=node('ShaderNodeLightPath')
